@@ -1,0 +1,21 @@
+# Extracted Valve Deadlock game assets & compiled build outputs
+extracted/
+build/
+dist/
+
+# Working directory (includes personal reference photos, intermediate UVs/textures & validation dumps)
+work/
+
+# Large third-party binaries (>100 MB / external tools - see README.md)
+tools/*.exe
+tools/*.dll
+
+# Python caches & temporary files
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+*.tmp
+*.log

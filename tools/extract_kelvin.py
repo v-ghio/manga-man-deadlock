@@ -5,12 +5,16 @@ import struct
 import subprocess
 import sys
 
-VPK_DIR = r"H:\SteamLibrary\steamapps\common\Deadlock\game\citadel\pak01_dir.vpk"
-VPK_BASE = r"H:\SteamLibrary\steamapps\common\Deadlock\game\citadel\pak01"
-BASE_DIR = r"e:\Scripts e Ferramentas\Manga-man"
-RAW_DIR = os.path.join(BASE_DIR, "extracted", "raw")
-DEC_DIR = os.path.join(BASE_DIR, "extracted", "decompiled")
-S2V_CLI = os.path.join(BASE_DIR, "tools", "Source2Viewer-CLI.exe")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import config
+
+CITADEL_DIR = config.find_deadlock_citadel_dir(required=True)
+VPK_DIR = os.path.join(CITADEL_DIR, "pak01_dir.vpk")
+VPK_BASE = os.path.join(CITADEL_DIR, "pak01")
+BASE_DIR = config.BASE_DIR
+RAW_DIR = config.RAW_DIR
+DEC_DIR = config.DEC_DIR
+S2V_CLI = config.S2V_CLI
 
 
 def read_vpk_index(path: str) -> dict:

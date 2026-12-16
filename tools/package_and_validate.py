@@ -9,14 +9,15 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vpk_packer
+import config
 
-BASE_DIR = r"e:\Scripts e Ferramentas\Manga-man"
-BUILD_DIR = os.path.join(BASE_DIR, "build")
-DIST_DIR = os.path.join(BASE_DIR, "dist")
-TEX_DIR = os.path.join(BASE_DIR, "work", "textures")
-PREV_DIR = os.path.join(BASE_DIR, "work", "previews")
-VAL_DIR = os.path.join(BASE_DIR, "work", "validate_vpk")
-S2V_CLI = os.path.join(BASE_DIR, "tools", "Source2Viewer-CLI.exe")
+BASE_DIR = config.BASE_DIR
+BUILD_DIR = config.BUILD_DIR
+DIST_DIR = config.DIST_DIR
+TEX_DIR = config.TEX_DIR
+PREV_DIR = config.PREV_DIR
+VAL_DIR = config.VAL_DIR
+S2V_CLI = config.S2V_CLI
 
 
 def build_summary_sheet(out_path: str) -> None:

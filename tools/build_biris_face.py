@@ -8,15 +8,15 @@ from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import preview_3d
+import config
 
-BASE_DIR = r"e:\Scripts e Ferramentas\Manga-man"
-UV_DIR = os.path.join(BASE_DIR, "work", "uvs")
-REF_DIR = os.path.join(BASE_DIR, "work", "refs")
-OUT_DIR = os.path.join(BASE_DIR, "work", "textures")
+BASE_DIR = config.BASE_DIR
+UV_DIR = config.UV_DIR
+REF_DIR = config.REF_DIR
+OUT_DIR = config.TEX_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
 
-
-BIRIS_V2_JPG = r"C:\Users\Usuario\.gemini\antigravity\brain\851266f1-acff-4140-8b49-02f22c32c7d6\biris_deadlock_face_texture_v2_1797370839094.jpg"
+BIRIS_V2_JPG = os.path.join(REF_DIR, "biris_1_front.jpg")
 SCULPTED_GLB = os.path.join(UV_DIR, "kelvin_biris_sculpted.glb")
 
 

@@ -12,15 +12,19 @@ from __future__ import annotations
 
 import math
 import os
+import sys
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import config
+
 SZ = 1096  # 8x supersampling of 137x137
 OUT_SZ = 137
 
-VANILLA_ICE_PATH_PNG = (
-    r"e:\Scripts e Ferramentas\Manga-man\extracted\decompiled\panorama\images\hud\abilities\kelvin\ice_path_psd.png"
+VANILLA_ICE_PATH_PNG = os.path.join(
+    config.DEC_DIR, "panorama", "images", "hud", "abilities", "kelvin", "ice_path_psd.png"
 )
 
 
@@ -836,6 +840,6 @@ def render_hud_preview(icons: dict[str, Image.Image], out_path: str) -> None:
 
 if __name__ == "__main__":
     out_icons = draw_ability_icons()
-    preview_path = r"e:\Scripts e Ferramentas\Manga-man\work\previews\hud_ability_icons_preview.png"
+    preview_path = os.path.join(config.PREV_DIR, "hud_ability_icons_preview.png")
     render_hud_preview(out_icons, preview_path)
     print("Saved preview:", preview_path)

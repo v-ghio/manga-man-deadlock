@@ -14,19 +14,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vtex_packer
 import kv3_tool
 import preview_3d
+import config
 from scipy.ndimage import distance_transform_edt
 
-BASE_DIR = r"e:\Scripts e Ferramentas\Manga-man"
-RAW_DIR = os.path.join(BASE_DIR, "extracted", "raw")
-DEC_DIR = os.path.join(BASE_DIR, "extracted", "decompiled")
-TEX_DIR = os.path.join(BASE_DIR, "work", "textures")
-BUILD_DIR = os.path.join(BASE_DIR, "build")
-S2V_CLI = os.path.join(BASE_DIR, "tools", "Source2Viewer-CLI.exe")
+BASE_DIR = config.BASE_DIR
+RAW_DIR = config.RAW_DIR
+DEC_DIR = config.DEC_DIR
+TEX_DIR = config.TEX_DIR
+BUILD_DIR = config.BUILD_DIR
+S2V_CLI = config.S2V_CLI
 
-BRANCH_JPG = r"C:\Users\Usuario\.gemini\antigravity\brain\851266f1-acff-4140-8b49-02f22c32c7d6\raw_ice_path_branches_1797356495693.jpg"
-DOME_JPG = r"C:\Users\Usuario\.gemini\antigravity\brain\851266f1-acff-4140-8b49-02f22c32c7d6\raw_ice_dome_canopy_1797356498679.jpg"
-SPLASH_JPG = r"C:\Users\Usuario\.gemini\antigravity\brain\851266f1-acff-4140-8b49-02f22c32c7d6\raw_mango_juice_splash_1797356497385.jpg"
-FUNGAL_JPG = r"C:\Users\Usuario\.gemini\antigravity\brain\851266f1-acff-4140-8b49-02f22c32c7d6\fungal_mango_beam_vfx_1797357451394.jpg"
+BRANCH_JPG = os.path.join(config.ASSETS_DIR, "skill2_ice_path_branches.jpg")
+SPLASH_JPG = os.path.join(config.ASSETS_DIR, "skill1_mango_juice_splash.jpg")
+FUNGAL_JPG = os.path.join(config.ASSETS_DIR, "skill3_fungal_mango_beam.jpg")
 
 
 def make_seamless(rgb: np.ndarray, size: int) -> np.ndarray:

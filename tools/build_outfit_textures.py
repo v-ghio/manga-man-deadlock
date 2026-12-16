@@ -8,14 +8,15 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import preview_3d
+import config
 
-BASE_DIR = r"e:\Scripts e Ferramentas\Manga-man"
-DEC_DIR = os.path.join(BASE_DIR, "extracted", "decompiled")
-UV_DIR = os.path.join(BASE_DIR, "work", "uvs")
-OUT_DIR = os.path.join(BASE_DIR, "work", "textures")
+BASE_DIR = config.BASE_DIR
+DEC_DIR = config.DEC_DIR
+UV_DIR = config.UV_DIR
+OUT_DIR = config.TEX_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
 
-OUTFIT_BRANCH_JPG = r"C:\Users\Usuario\.gemini\antigravity\brain\851266f1-acff-4140-8b49-02f22c32c7d6\mango_coat_fabric_texture_1797368512156.jpg"
+OUTFIT_BRANCH_JPG = os.path.join(config.ASSETS_DIR, "outfit_mango_fabric.jpg")
 
 
 def make_seamless_tile(img_rgb: np.ndarray, size: int = 2048) -> np.ndarray:
@@ -274,14 +275,22 @@ def main() -> None:
     build_backpack_texture(branch_tile)
     build_gun_texture(branch_tile)
 
+    head_path = os.path.join(OUT_DIR, "kelvin_1001_color_biris_rgb.png")
+    if not os.path.isfile(head_path):
+        head_path = os.path.join(DEC_DIR, r"models\heroes_staging\kelvin\materials\kelvin_1001_color_png_1af20abd.png")
+    eye_path = os.path.join(OUT_DIR, "kelvin_1004_color_hazel.png")
+    if not os.path.isfile(eye_path):
+        eye_path = os.path.join(DEC_DIR, r"models\heroes_staging\kelvin\materials\kelvin_1004_color_png_8e0b48e5.png")
+
     texs = {
-        "kelvin_explorer_head": np.asarray(Image.open(os.path.join(OUT_DIR, "kelvin_1001_color_biris_rgb.png")).convert("RGB"), dtype=np.float32),
-        "kelvin_explorer_eye": np.asarray(Image.open(os.path.join(OUT_DIR, "kelvin_1004_color_hazel.png")).convert("RGB"), dtype=np.float32),
+        "kelvin_explorer_head": np.asarray(Image.open(head_path).convert("RGB"), dtype=np.float32),
+        "kelvin_explorer_eye": np.asarray(Image.open(eye_path).convert("RGB"), dtype=np.float32),
         "kelvin_explorer_upper": np.asarray(Image.open(os.path.join(OUT_DIR, "kelvin_shape_upper_color_rgb.png")).convert("RGB"), dtype=np.float32),
         "kelvin_explorer_lower": np.asarray(Image.open(os.path.join(OUT_DIR, "kelvin_shape_lower_color_rgb.png")).convert("RGB"), dtype=np.float32),
         "kelvin_explorer_backpack": np.asarray(Image.open(os.path.join(OUT_DIR, "kelvin_shape_backpack_color_rgb.png")).convert("RGB"), dtype=np.float32),
         "kelvin_gun": np.asarray(Image.open(os.path.join(OUT_DIR, "kelvin_gun_color_rgb.png")).convert("RGB"), dtype=np.float32),
     }
+    os.makedirs(os.path.join(BASE_DIR, "work", "previews"), exist_ok=True)
     preview_3d.render_kelvin_sheet(texs, os.path.join(BASE_DIR, "work", "previews", "kelvin_biris_3d.png"))
 
 

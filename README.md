@@ -1,6 +1,6 @@
 # Homem Manga (Kelvin — Biris / "Pé Grande da Manga") — Mod para Deadlock
 
-Skin completa e overhaul visual de habilidades, interface e modelagem 3D do **Kelvin** para **Deadlock** (Source 2), pronta para instalação via **Deadlock Mod Manager**.
+Skin completa e overhaul visual de habilidades, interface e modelagem 3D do **Kelvin** para **Deadlock** (Source 2), pronta para instalação via **Deadlock Mod Manager** e estruturada para desenvolvimento colaborativo.
 
 ![Resumo do Mod Homem Manga](previews/final_summary_sheet.png)
 
@@ -26,7 +26,7 @@ Skin completa e overhaul visual de habilidades, interface e modelagem 3D do **Ke
 
 ---
 
-## Como instalar (Deadlock Mod Manager)
+## Como instalar (para jogar)
 
 1. Baixe **`Homem_Manga_Kelvin_DMM.zip`** na aba [**Releases (`v1.0.0`)**](https://github.com/v-ghio/manga-man-deadlock/releases/tag/v1.0.0) deste repositório.
 2. Abra o **Deadlock Mod Manager**, importe o arquivo `.zip` e ative o mod.
@@ -34,21 +34,50 @@ Skin completa e overhaul visual de habilidades, interface e modelagem 3D do **Ke
 
 ---
 
-## Como compilar a partir dos scripts (desenvolvimento)
+## Como trabalhar junto neste projeto (Ambiente de Desenvolvimento)
 
-### Pré-requisitos
-- **Python 3.11+** com pacotes: `pillow`, `numpy`, `opencv-python`, `trimesh`, `scipy`, `lz4`
-- Coloque os executáveis de terceiros (não versionados no Git devido ao tamanho) dentro de `tools/`:
-  - [`Source2Viewer-CLI.exe`](https://github.com/ValveResourceFormat/ValveResourceFormat/releases) (v21.2+)
-  - [`texconv.exe`](https://github.com/microsoft/DirectXTex/releases) (Microsoft DirectXTex)
-- Instalação local do **Deadlock** (`pak01_dir.vpk`).
+Qualquer pessoa com o **Deadlock** instalado na Steam pode clonar o repositório, editar texturas, ícones, partículas ou modelagem 3D e recompilar o mod com 1 comando.
 
-### Pipeline de scripts em `tools/`
-- `extract_kelvin.py` — extrai os assets base do Kelvin do `pak01_dir.vpk`.
-- `model_biris_face_v2.py` — decodifica `MVTX` (meshopt v1), esculpe a cabeça nos 3 LODs de `kelvin.vmdl_c` e gera `color`, `normal` e `AO`.
-- `build_outfit_textures.py` — gera texturas da capa laranja, roupa verde de mangueira, mochila e arma.
-- `pack_character.py` — empacota `.vtex_c` (`BC7` com `-srgbi` e `BC4`) e edita `.vmat_c` do personagem.
-- `build_abilities.py` — gera texturas, materiais, modelos e recoloração dos 125 sistemas de partículas (`.vpcf_c`) das Skills 1–4.
-- `build_ability_icons.py` / `build_ui.py` — gera retratos e os 4 ícones da HUD (`137x137`).
-- `package_and_validate.py` — empacota `dist/pak99_dir.vpk` e `dist/Homem_Manga_Kelvin_DMM.zip` e valida todos os recursos com `Source2Viewer-CLI`.
-- `kv3_tool.py`, `vtex_packer.py`, `vpk_packer.py`, `preview_3d.py` — bibliotecas auxiliares de Binary KV3 (v4/v5), VTEX, VPK e renderização 3D.
+### 1. Clonar e instalar dependências Python
+```powershell
+git clone https://github.com/v-ghio/manga-man-deadlock.git
+cd manga-man-deadlock
+pip install -r requirements.txt
+```
+
+### 2. Baixar as 2 ferramentas externas (não versionadas no Git)
+Coloque ambos os executáveis dentro da pasta `tools/`:
+- **`tools/Source2Viewer-CLI.exe`** (v21.2+) — baixe em [ValveResourceFormat Releases](https://github.com/ValveResourceFormat/ValveResourceFormat/releases)
+- **`tools/texconv.exe`** — baixe em [Microsoft DirectXTex Releases](https://github.com/microsoft/DirectXTex/releases)
+
+### 3. Compilar tudo com 1 comando
+O projeto detecta automaticamente onde o Deadlock está instalado pela Steam (`libraryfolders.vdf`). Caso esteja em um diretório fora do padrão, defina `DEADLOCK_DIR`:
+```powershell
+# Opcional, apenas se a detecção automática não encontrar o jogo:
+# $env:DEADLOCK_DIR = "C:\Program Files (x86)\Steam\steamapps\common\Deadlock"
+
+python build_all.py
+```
+
+O comando `build_all.py`:
+1. Extrai automaticamente os arquivos base do Kelvin do `pak01_dir.vpk` local para `extracted/`.
+2. Reconstrói roupa, habilidades 1–4, partículas, ícones da HUD e retratos usando as artes-fonte em `assets/`.
+3. Gera `dist/Homem_Manga_Kelvin_DMM.zip` e `dist/pak99_dir.vpk` e valida todos os arquivos no `Source2Viewer-CLI`.
+
+> **Nota sobre a modelagem do rosto (`work/refs/`)**: por privacidade, as 3 fotos reais de referência (`biris_1_front.jpg`, `biris_2_profile.jpg`, `biris_3_car.jpg`) não ficam no repositório público. Sem elas, o `build_all.py` pula a etapa do rosto automaticamente e permite editar livremente roupa, habilidades, ícones e partículas. Quem for trabalhar na modelagem do rosto só precisa colocar as 3 fotos em `work/refs/` e rodar `python build_all.py`.
+
+---
+
+## Estrutura do Repositório
+
+- `assets/` — artes-fonte estilizadas (tecido de mangueira, VFX das skills 1–3 e retratos estilizados).
+- `previews/` — renders de referência do personagem, Ult e ícones da HUD.
+- `build_all.py` — orquestrador completo de extração, compilação e validação.
+- `tools/config.py` — caminhos portáveis e autodetecção da instalação do Deadlock.
+- `tools/extract_kelvin.py` — extração dos assets base do Kelvin do `pak01_dir.vpk`.
+- `tools/model_biris_face_v2.py` — decodificador `MVTX` (meshopt v1), escultura 3D nos 3 LODs de `kelvin.vmdl_c` e geração de `color`, `normal` e `AO`.
+- `tools/build_outfit_textures.py` & `tools/pack_character.py` — texturas e materiais da capa laranja, roupa verde, mochila, arma e shaders NPR.
+- `tools/build_abilities.py` — texturas, materiais, modelos e recoloração dos 125 sistemas de partículas (`.vpcf_c`) das Skills 1–4.
+- `tools/build_ability_icons.py` & `tools/build_ui.py` — retratos e os 4 ícones da HUD (`137x137`).
+- `tools/package_and_validate.py` — empacotamento final (`.vpk` / `.zip`) e auditoria com `Source2Viewer-CLI`.
+- `tools/kv3_tool.py`, `tools/vtex_packer.py`, `tools/vpk_packer.py`, `tools/preview_3d.py` — utilitários de Binary KV3 (v4/v5), VTEX (`BC7`/`BC4`/`BGRA8888`), VPK e preview 3D.

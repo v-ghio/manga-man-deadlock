@@ -10,11 +10,12 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kv3_tool
+import config
 
-BASE_DIR = r"e:\Scripts e Ferramentas\Manga-man"
-PAK_DIR = r"H:\SteamLibrary\steamapps\common\Deadlock\game\citadel\pak01_dir.vpk"
-GAME_DIR = r"H:\SteamLibrary\steamapps\common\Deadlock\game\citadel"
-S2V_CLI = os.path.join(BASE_DIR, "tools", "Source2Viewer-CLI.exe")
+BASE_DIR = config.BASE_DIR
+GAME_DIR = config.find_deadlock_citadel_dir(required=False)
+PAK_DIR = os.path.join(GAME_DIR, "pak01_dir.vpk") if GAME_DIR else ""
+S2V_CLI = config.S2V_CLI
 RAW_VMDL = os.path.join(BASE_DIR, "extracted", "raw", "models", "heroes_staging", "kelvin_v2", "kelvin.vmdl_c")
 BUILD_VMDL = os.path.join(BASE_DIR, "build", "models", "heroes_staging", "kelvin_v2", "kelvin.vmdl_c")
 OUT_GLB = os.path.join(BASE_DIR, "work", "uvs", "kelvin_biris_sculpted.glb")

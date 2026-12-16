@@ -9,15 +9,16 @@ from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vtex_packer
 import build_ability_icons
+import config
 
-BASE_DIR = r"e:\Scripts e Ferramentas\Manga-man"
-RAW_DIR = os.path.join(BASE_DIR, "extracted", "raw")
-DEC_DIR = os.path.join(BASE_DIR, "extracted", "decompiled")
-TEX_DIR = os.path.join(BASE_DIR, "work", "textures")
-BUILD_DIR = os.path.join(BASE_DIR, "build")
+BASE_DIR = config.BASE_DIR
+RAW_DIR = config.RAW_DIR
+DEC_DIR = config.DEC_DIR
+TEX_DIR = config.TEX_DIR
+BUILD_DIR = config.BUILD_DIR
 
-PORTRAIT_MAIN = r"C:\Users\Usuario\.gemini\antigravity\brain\851266f1-acff-4140-8b49-02f22c32c7d6\mango_bigfoot_deadlock_v2_1797358486973.jpg"
-PORTRAIT_ALT = r"C:\Users\Usuario\.gemini\antigravity\brain\851266f1-acff-4140-8b49-02f22c32c7d6\manga_man_deadlock_portrait_v2_1797357526743.jpg"
+PORTRAIT_MAIN = os.path.join(config.ASSETS_DIR, "portrait_biris_bigfoot.jpg")
+PORTRAIT_ALT = os.path.join(config.ASSETS_DIR, "portrait_biris_alt.jpg")
 
 
 def key_white_background(path: str) -> Image.Image:

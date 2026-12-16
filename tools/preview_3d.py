@@ -164,9 +164,10 @@ def render_view(prims, textures: dict[str, np.ndarray], yaw_deg: float, pitch_de
 
 def render_kelvin_sheet(textures: dict[str, np.ndarray], out_path: str) -> None:
     """Render a 4-panel preview (Face Close-up, Front, 3/4, Back) of Kelvin."""
-    glb = r"e:\Scripts e Ferramentas\Manga-man\work\uvs\kelvin_mats.glb"
+    import config
+    glb = os.path.join(config.UV_DIR, "kelvin_mats.glb")
     prims = load_glb(glb)
-    sculpted = r"e:\Scripts e Ferramentas\Manga-man\work\uvs\kelvin_biris_v2.glb"
+    sculpted = os.path.join(config.UV_DIR, "kelvin_biris_v2.glb")
     if os.path.exists(sculpted):
         sp = load_glb(sculpted)
         if len(sp) >= 5:
@@ -201,8 +202,9 @@ def render_kelvin_sheet(textures: dict[str, np.ndarray], out_path: str) -> None:
 
 
 if __name__ == "__main__":
-    uv_dir = r"e:\Scripts e Ferramentas\Manga-man\work\uvs"
-    dec_dir = r"e:\Scripts e Ferramentas\Manga-man\extracted\decompiled"
+    import config
+    uv_dir = config.UV_DIR
+    dec_dir = config.DEC_DIR
     texs = {
         "kelvin_explorer_head": np.asarray(Image.open(os.path.join(uv_dir, "head_color_rgb.png")).convert("RGB"), dtype=np.float32),
         "kelvin_explorer_eye": np.asarray(Image.open(os.path.join(dec_dir, r"models/heroes_staging/kelvin/materials/kelvin_1004_color_png_8e0b48e5.png")).convert("RGB"), dtype=np.float32),
@@ -211,4 +213,4 @@ if __name__ == "__main__":
         "kelvin_explorer_backpack": np.asarray(Image.open(os.path.join(uv_dir, "backpack_color_rgb.png")).convert("RGB"), dtype=np.float32),
         "kelvin_gun": np.asarray(Image.open(os.path.join(uv_dir, "gun_color_rgb.png")).convert("RGB"), dtype=np.float32),
     }
-    render_kelvin_sheet(texs, r"e:\Scripts e Ferramentas\Manga-man\work\previews\kelvin_orig_3d.png")
+    render_kelvin_sheet(texs, os.path.join(config.PREV_DIR, "kelvin_orig_3d.png"))

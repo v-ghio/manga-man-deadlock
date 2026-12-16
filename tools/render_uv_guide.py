@@ -3,12 +3,16 @@
 import json
 import os
 import struct
+import sys
 from PIL import Image, ImageDraw
 import trimesh
 
-BASE_DIR = r"e:\Scripts e Ferramentas\Manga-man"
-DEC_DIR = os.path.join(BASE_DIR, "extracted", "decompiled")
-UV_DIR = os.path.join(BASE_DIR, "work", "uvs")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import config
+
+BASE_DIR = config.BASE_DIR
+DEC_DIR = config.DEC_DIR
+UV_DIR = config.UV_DIR
 os.makedirs(UV_DIR, exist_ok=True)
 
 

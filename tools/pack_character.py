@@ -7,11 +7,12 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vtex_packer
 import kv3_tool
+import config
 
-BASE_DIR = r"e:\Scripts e Ferramentas\Manga-man"
-RAW_DIR = os.path.join(BASE_DIR, "extracted", "raw")
-TEX_DIR = os.path.join(BASE_DIR, "work", "textures")
-BUILD_DIR = os.path.join(BASE_DIR, "build")
+BASE_DIR = config.BASE_DIR
+RAW_DIR = config.RAW_DIR
+TEX_DIR = config.TEX_DIR
+BUILD_DIR = config.BUILD_DIR
 
 
 def main() -> None:
@@ -58,6 +59,9 @@ def main() -> None:
         ),
     ]
     for rel, src_png, is_srgb in tex_jobs:
+        if not os.path.isfile(src_png):
+            print("[INFO] Skipping missing optional texture (run model_biris_face_v2.py with work/refs/ to generate):", os.path.basename(src_png))
+            continue
         tpl = os.path.join(RAW_DIR, rel.replace("/", os.sep))
         out = os.path.join(BUILD_DIR, rel.replace("/", os.sep))
         vtex_packer.pack_vtex_file(tpl, src_png, out, srgb=is_srgb)

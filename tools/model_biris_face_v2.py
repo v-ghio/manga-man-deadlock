@@ -20,13 +20,15 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter
 from scipy.spatial import cKDTree
 
-REPO_ROOT = r"e:\Scripts e Ferramentas\Manga-man"
-TOOLS_DIR = os.path.join(REPO_ROOT, "tools")
+TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS_DIR)
 
+import config  # noqa: E402
 import kv3_tool  # noqa: E402
 import preview_3d  # noqa: E402
 import vtex_packer  # noqa: E402
+
+REPO_ROOT = config.REPO_ROOT
 
 VANILLA_VMDL = os.path.join(
     REPO_ROOT, "extracted", "raw", "models", "heroes_staging", "kelvin_v2", "kelvin.vmdl_c"
@@ -61,8 +63,8 @@ OUT_COMPARISON = os.path.join(
     REPO_ROOT, "work", "previews", "biris_v2_modeling_comparison.png"
 )
 
-S2V_CLI = os.path.join(TOOLS_DIR, "Source2Viewer-CLI.exe")
-DEADLOCK_GAME_DIR = r"H:\SteamLibrary\steamapps\common\Deadlock\game\citadel"
+S2V_CLI = config.S2V_CLI
+DEADLOCK_GAME_DIR = config.find_deadlock_citadel_dir(required=False)
 
 
 # ---------------- Math & Geometry Helpers ----------------

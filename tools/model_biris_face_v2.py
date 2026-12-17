@@ -78,7 +78,8 @@ def decode_bytes_group_v1(data: bytes, pos: int, bits: int, count: int) -> tuple
     if bits == 0:
         return b"\x00" * count, pos
     if bits == 8:
-        return data[pos : pos + count], pos + count
+        # groups are always 16 bytes in the stream, even the last, partly used one
+        return data[pos : pos + count], pos + 16
     if bits == 1:
         mask_bytes = data[pos : pos + 2]
         pos += 2

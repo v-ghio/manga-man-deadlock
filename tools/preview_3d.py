@@ -162,8 +162,9 @@ def render_view(prims, textures: dict[str, np.ndarray], yaw_deg: float, pitch_de
     return Image.fromarray(cbuf.astype(np.uint8), mode="RGB")
 
 
-def render_kelvin_sheet(textures: dict[str, np.ndarray], out_path: str) -> None:
-    """Render a 4-panel preview (Face Close-up, Front, 3/4, Back) of Kelvin."""
+def render_kelvin_sheet(textures: dict[str, np.ndarray], out_path: str, extra_prims=None) -> None:
+    """Render a 4-panel preview (Face Close-up, Front, 3/4, Back) of Kelvin (extra_prims: more pieces, e.g. the
+    Pinocchio nose, as (material, pos, nrm, uv, triangles) in the bind pose)."""
     import config
     glb = os.path.join(config.UV_DIR, "kelvin_mats.glb")
     prims = load_glb(glb)
@@ -174,6 +175,8 @@ def render_kelvin_sheet(textures: dict[str, np.ndarray], out_path: str) -> None:
             names = ["kelvin_explorer_head", "kelvin_explorer_eye", "kelvin_explorer_upper", "kelvin_explorer_backpack", "kelvin_explorer_lower"]
             gun_prims = [p for p in prims if "gun" in p[0].lower()]
             prims = [(names[i], *sp[i][1:]) for i in range(5)] + gun_prims
+    if extra_prims:
+        prims = prims + list(extra_prims)
     all_pos = np.concatenate([p[1] for p in prims], axis=0)
     bmin, bmax = all_pos.min(axis=0), all_pos.max(axis=0)
     print("Kelvin bounds:", bmin.tolist(), bmax.tolist())

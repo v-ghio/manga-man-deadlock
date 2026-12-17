@@ -57,6 +57,17 @@ def main() -> None:
             os.path.join(TEX_DIR, "kelvin_gun_color.png"),
             True,
         ),
+        # Pinocchio gun: plain AO and flat normals under the nose, twig, leaf and mango patches
+        (
+            r"models/heroes_staging/kelvin/materials/kelvin_gun_ao_png_1b0469d7.vtex_c",
+            os.path.join(TEX_DIR, "kelvin_gun_ao.png"),
+            False,
+        ),
+        (
+            r"models/heroes_staging/kelvin/materials/kelvin_gun_normal_png_52ed88d2.vtex_c",
+            os.path.join(TEX_DIR, "kelvin_gun_normal.png"),
+            False,
+        ),
     ]
     for rel, src_png, is_srgb in tex_jobs:
         if not os.path.isfile(src_png):

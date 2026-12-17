@@ -1,0 +1,37 @@
+MODELO A ("Uma mangueira so") + ARMA DE PINOQUIO 3 ("Nariz de mentiroso")
+========================================================================
+
+COMO APLICAR NO REPOSITORIO
+- Jeito mais facil: extraia este zip por cima da pasta manga-man-deadlock
+  (ele substitui e adiciona os arquivos; nao apaga nada).
+- Ou pelo git, num repo sem mudancas (commit b2c931f):
+    git apply modelo_A_arma_pinoquio.patch   (o .patch vai junto, separado do zip)
+  Se voces ja tinham aplicado a estampa de manga de antes, usem o zip.
+  O arquivo assets/outfit_mango_print.png daquela versao nao e mais usado
+  e pode ser apagado.
+
+COMO GERAR O MOD (no PC com o Deadlock)
+    pip install -r requirements.txt      (agora inclui o pacote zstandard)
+    python build_all.py
+
+O QUE MUDOU
+- Roupa: a mangueira podre do Biris. O tronco sobe por uma perna, ja branco de
+  podre, com orelhas-de-pau; galhos pelo peito e pelas costas, poucas folhas,
+  poucas mangas, uma delas podre com mosquinhas (tools/mango_tree_art.py).
+- Arma: madeira clara com rosto de boneco dos dois lados, nariz comprido
+  saindo do cano com raminhos, folhas e duas mangas na ponta.
+  Modelo: tools/build_pinocchio_gun.py + tools/pinocchio_geom.py
+  Pintura: tools/pinocchio_paint.py
+- build_all.py: passo novo build_pinocchio_gun.py (roda depois do rosto) e
+  extracao do AO/normal da arma.
+- pack_character.py: empacota tambem o AO e o normal da arma.
+- Os tiros e o clarao saem da ponta do nariz (attachments muzzle_fx e
+  muzzle_flash).
+
+AJUSTES RAPIDOS
+- Tamanho e curva do nariz: NOSE_LENGTH e NOSE_CURVE em tools/pinocchio_geom.py
+- Posicao do olho, boca e bochecha: FACE_EYE, FACE_MOUTH, FACE_CHEEK em
+  tools/pinocchio_paint.py
+- Galhos, folhas e mangas da roupa: _tree_front e _tree_back em
+  tools/mango_tree_art.py
+Depois de mexer: python build_all.py de novo.

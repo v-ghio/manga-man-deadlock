@@ -38,12 +38,14 @@ def check_prerequisites() -> str:
 
 
 def ensure_extra_vanilla_assets(citadel_dir: str) -> None:
-    """Ensure extra vanilla Kelvin files (kelvin_v2, normal/AO, snowflake_normal) are extracted."""
+    """Ensure extra vanilla Kelvin files (kelvin_v2, normal/AO, gun normal/AO, snowflake_normal) are extracted."""
     vpk = os.path.join(citadel_dir, "pak01_dir.vpk")
     extra_files = [
         ("models/heroes_staging/kelvin_v2/kelvin.vmdl_c", False),
         ("models/heroes_staging/kelvin/materials/kelvin_1001_normal_png_f6195359.vtex_c", True),
         ("models/heroes_staging/kelvin/materials/kelvin_1001_ao_png_12fd5980.vtex_c", True),
+        ("models/heroes_staging/kelvin/materials/kelvin_gun_normal_png_52ed88d2.vtex_c", True),
+        ("models/heroes_staging/kelvin/materials/kelvin_gun_ao_png_1b0469d7.vtex_c", True),
         ("materials/particle/snowflake/snowflake_normal.vtex_c", False),
     ]
     for rel, also_dec in extra_files:
@@ -105,6 +107,8 @@ def main() -> None:
                 "       (Put biris_1_front.jpg, biris_2_profile.jpg, biris_3_car.jpg in work/refs/ to rebuild the 3D face.)"
             )
 
+    # Pinocchio gun: nose, twigs, leaves and mangoes added to kelvin.vmdl_c (after the face, which rewrites the model)
+    run_step("build_pinocchio_gun.py")
     run_step("build_outfit_textures.py")
     run_step("pack_character.py")
     run_step("build_abilities.py")

@@ -47,6 +47,7 @@ def ensure_extra_vanilla_assets(citadel_dir: str) -> None:
         ("models/heroes_staging/kelvin/materials/kelvin_gun_normal_png_52ed88d2.vtex_c", True),
         ("models/heroes_staging/kelvin/materials/kelvin_gun_ao_png_1b0469d7.vtex_c", True),
         ("materials/particle/snowflake/snowflake_normal.vtex_c", False),
+        ("sounds/vo/kelvin/kelvin_select_01.vsnd_c", False),
     ]
     for rel, also_dec in extra_files:
         raw_p = os.path.join(config.RAW_DIR, rel.replace("/", os.sep))
@@ -113,6 +114,7 @@ def main() -> None:
     run_step("pack_character.py")
     run_step("build_abilities.py")
     run_step("build_ui.py")
+    run_step("build_vo.py")
     run_step("package_and_validate.py")
 
     print("\nBuild complete! Outputs in dist/:")

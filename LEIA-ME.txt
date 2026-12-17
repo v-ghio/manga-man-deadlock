@@ -1,37 +1,52 @@
-MODELO A ("Uma mangueira so") + ARMA DE PINOQUIO 3 ("Nariz de mentiroso")
-========================================================================
+HOMEM MANGA - ATUALIZACAO (versao para testar)
+==============================================
 
-COMO APLICAR NO REPOSITORIO
-- Jeito mais facil: extraia este zip por cima da pasta manga-man-deadlock
-  (ele substitui e adiciona os arquivos; nao apaga nada).
-- Ou pelo git, num repo sem mudancas (commit b2c931f):
-    git apply modelo_A_arma_pinoquio.patch   (o .patch vai junto, separado do zip)
-  Se voces ja tinham aplicado a estampa de manga de antes, usem o zip.
-  O arquivo assets/outfit_mango_print.png daquela versao nao e mais usado
-  e pode ser apagado.
+O QUE MUDOU DESDE O ULTIMO PACOTE
+- Bolsinhas: couro mofado com uma manga queimada.
+- Peito: rodela de madeira com manga queimada e duas manguinhas
+  penduradas.
+- Cintura: os cantis viraram cestos de vime com mangas.
+- Mais uns ajustes no modelo e nas texturas.
+- Continua tudo do pacote anterior: roupa A (mangueira podre) e a
+  arma de Pinoquio 3.
 
-COMO GERAR O MOD (no PC com o Deadlock)
-    pip install -r requirements.txt      (agora inclui o pacote zstandard)
-    python build_all.py
+O QUE TEM AQUI
+- atualizacao.zip ................... os arquivos novos/alterados do
+                                      repo (ja inclui tudo do pacote
+                                      anterior)
+- atualizacao_completo.patch ........ as mesmas mudancas em patch do
+                                      git, para o repo limpo (commit
+                                      b2c931f, igual ao GitHub)
+- atualizacao_so_novidades.patch .... so o que mudou desde o pacote
+                                      anterior
 
-O QUE MUDOU
-- Roupa: a mangueira podre do Biris. O tronco sobe por uma perna, ja branco de
-  podre, com orelhas-de-pau; galhos pelo peito e pelas costas, poucas folhas,
-  poucas mangas, uma delas podre com mosquinhas (tools/mango_tree_art.py).
-- Arma: madeira clara com rosto de boneco dos dois lados, nariz comprido
-  saindo do cano com raminhos, folhas e duas mangas na ponta.
-  Modelo: tools/build_pinocchio_gun.py + tools/pinocchio_geom.py
-  Pintura: tools/pinocchio_paint.py
-- build_all.py: passo novo build_pinocchio_gun.py (roda depois do rosto) e
-  extracao do AO/normal da arma.
-- pack_character.py: empacota tambem o AO e o normal da arma.
-- Os tiros e o clarao saem da ponta do nariz (attachments muzzle_fx e
-  muzzle_flash).
+COMO MONTAR O MOD (no PC com o Deadlock, o mesmo jeito de sempre)
+1. Extraia atualizacao.zip por cima da pasta manga-man-deadlock
+   (substitui e adiciona arquivos, nao apaga nada). Funciona com ou
+   sem o pacote anterior ja colocado.
+   Ou, com git, use UM dos dois:
+       repo limpo, igual ao GitHub:   git apply atualizacao_completo.patch
+       ja com o pacote anterior:      git apply atualizacao_so_novidades.patch
+2. pip install -r requirements.txt
+3. python build_all.py
+   O mod sai em dist/Homem_Manga_Kelvin_DMM.zip e dist/pak99_dir.vpk.
+   Se aparecer alguma linha "[WARN]" ou algum erro no build, manda o
+   texto.
 
-AJUSTES RAPIDOS
-- Tamanho e curva do nariz: NOSE_LENGTH e NOSE_CURVE em tools/pinocchio_geom.py
-- Posicao do olho, boca e bochecha: FACE_EYE, FACE_MOUTH, FACE_CHEEK em
-  tools/pinocchio_paint.py
-- Galhos, folhas e mangas da roupa: _tree_front e _tree_back em
-  tools/mango_tree_art.py
-Depois de mexer: python build_all.py de novo.
+O QUE TESTAR NO JOGO
+- O Kelvin carrega sem travar.
+- Joga normal com ele: anda, pula, atira, usa as skills, morre. Olha o
+  boneco de todos os lados, de perto e de longe.
+- Se alguma coisa ficar estranha (atravessando o corpo, piscando,
+  brilhando, sumindo de longe ou atrapalhando a visao), tira print e
+  manda.
+- As bolsinhas, a rodela do peito com as manguinhas e os cestos de
+  vime.
+- A arma de Pinoquio continua igual (nariz, tiros saindo da ponta).
+
+AINDA NAO TESTADO
+- Dentro do jogo (aqui eu nao tenho o Deadlock). Os modelos passaram
+  no teste do Source2Viewer e o build das texturas rodou inteiro aqui,
+  mas com arquivos de teste no lugar dos arquivos do jogo.
+- A compressao final das texturas (texconv), que so roda no PC de
+  voces.

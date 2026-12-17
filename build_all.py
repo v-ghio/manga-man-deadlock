@@ -110,6 +110,8 @@ def main() -> None:
 
     # Pinocchio gun: nose, twigs, leaves and mangoes added to kelvin.vmdl_c (after the face, which rewrites the model)
     run_step("build_pinocchio_gun.py")
+    # Giant mango backpack: the log and everything on the back swapped for one big mango
+    run_step("build_mango_pack.py")
     run_step("build_outfit_textures.py")
     run_step("pack_character.py")
     run_step("build_abilities.py")

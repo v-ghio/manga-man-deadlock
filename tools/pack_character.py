@@ -1,5 +1,6 @@
 """Pack all Biris / Homem Manga character & weapon textures and materials into build/."""
 
+import glob
 import os
 import sys
 from PIL import Image
@@ -78,6 +79,29 @@ def main() -> None:
         vtex_packer.pack_vtex_file(tpl, src_png, out, srgb=is_srgb)
         print("Packed:", rel)
 
+    # Giant mango backpack: plain normal, AO and glow maps for the backpack material, so the mango does not show
+    # the old log's bumps, baked shadows or the pulsing glow of the old tank. The game files are found by name in
+    # extracted/raw (extract_kelvin.py takes the whole kelvin_explorer folder).
+    mat_dir = os.path.join(RAW_DIR, "models", "heroes_staging", "kelvin_explorer", "materials")
+    for pattern, png in (
+        ("kelvin_shape_backpack_normal_png_*.vtex_c", "kelvin_shape_backpack_normal.png"),
+        ("kelvin_shape_backpack_ao_png_*.vtex_c", "kelvin_shape_backpack_ao.png"),
+        ("kelvin_shape_backpack_emmisive_mask_png_*.vtex_c", "kelvin_shape_backpack_selfillum.png"),
+    ):
+        src_png = os.path.join(TEX_DIR, png)
+        found = sorted(glob.glob(os.path.join(mat_dir, pattern)))
+        if not os.path.isfile(src_png) or len(found) != 1:
+            print(f"[WARN] Not packed: {png} (game file {pattern}: {len(found)} found). The mango may show the old "
+                  "backpack's bumps or shadows.")
+            continue
+        rel = os.path.relpath(found[0], RAW_DIR)
+        try:
+            vtex_packer.pack_vtex_file(found[0], src_png, os.path.join(BUILD_DIR, rel), srgb=False)
+        except NotImplementedError as e:
+            print(f"[WARN] Not packed: {png} ({e}). The mango may show the old backpack's bumps or shadows.")
+            continue
+        print("Packed:", rel.replace(os.sep, "/"))
+
     # Pack 4x4 NPR transmissive tint textures (warm skin/mango-orange instead of olive/frostbite blue)
     npr_jobs = [
         (r"models/heroes_staging/kelvin_explorer/materials/kelvin_explorer_head_vmat_g_tnprtransmissivecolor_d824a8d7.vtex_c", (212, 138, 102, 255)),
@@ -92,7 +116,7 @@ def main() -> None:
         vtex_packer.pack_vtex_file(tpl, img, out, srgb=True)
         print("Packed NPR tint:", rel)
 
-    # Edit character VMATs (warm outline, warm subsurface, glowing mango backpack self-illum!)
+    # Edit character VMATs (warm outline, warm subsurface; the rotten mango backpack does not glow)
     vmat_jobs = [
         (
             r"models/heroes_staging/kelvin_explorer/materials/kelvin_explorer_head.vmat_c",
@@ -118,7 +142,7 @@ def main() -> None:
         (
             r"models/heroes_staging/kelvin_explorer/materials/kelvin_explorer_backpack.vmat_c",
             {
-                "g_vSelfIllumTint1": [1.0, 0.50, 0.05, 0.0],
+                "g_vSelfIllumTint1": [0.0, 0.0, 0.0, 0.0],
                 "g_vSolidOutlineTint1": [0.22, 0.12, 0.04, 0.0],
                 "TextureNprTramsissiveColor1": [0.34, 0.16, 0.04, 0.0],
             },

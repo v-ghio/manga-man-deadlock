@@ -1,9 +1,13 @@
 """Paint Homem Manga (Biris): orange cape, green outfit with the friend's rotten mango tree (outfit A, "Uma mangueira
-so"), mango accessories, backpack, and the Pinocchio gun (option 3, "Nariz de mentiroso").
+so"), mango accessories, the giant mango backpack (option M1, "manga deitada"), and the Pinocchio gun (option 3,
+"Nariz de mentiroso").
 
 The tree is drawn by mango_tree_art.py and laid onto the outfit through each texel's 3D position, so it runs across
-seams as one picture: the trunk climbs one trouser leg and the branches spread over the chest and the back. The gun
-is painted by pinocchio_paint.py; build_pinocchio_gun.py adds the nose, twigs, leaves and mangoes to the model.
+seams as one picture: the trunk climbs one trouser leg and the branches spread over the chest and the back. The
+pouches (mouldy leather with a burned-in mango), the wooden medal and little mangoes on the chest and the wicker
+baskets of mangoes at the hip come from assets/outfit_paint/. The backpack texture is the rotten mango with the 7K
+sticker, painted by mango_pack_paint.py; build_mango_pack.py swaps the log for the mango in the model. The gun is
+painted by pinocchio_paint.py; build_pinocchio_gun.py adds the nose, twigs, leaves and mangoes to the model.
 """
 
 import os
@@ -15,6 +19,8 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import preview_3d
 import config
+import mango_pack_geom
+import mango_pack_paint
 import mango_tree_art
 import pinocchio_geom
 import pinocchio_paint
@@ -33,6 +39,7 @@ GUN_MAT_DEC = os.path.join(DEC_DIR, "models", "heroes_staging", "kelvin", "mater
 GUN_AO_PNG = os.path.join(GUN_MAT_DEC, "kelvin_gun_ao_png_1b0469d7.png")
 GUN_NORMAL_PNG = os.path.join(GUN_MAT_DEC, "kelvin_gun_normal_png_52ed88d2.png")
 ART_SHADING = 0.55  # share of the vanilla fabric shading (folds, AO) that the tree takes; the fabric takes all of it
+PAINT_DIR = os.path.join(config.ASSETS_DIR, "outfit_paint")  # pouches, chest medal, hip baskets (painted per texel)
 
 
 def make_seamless_tile(img_rgb: np.ndarray, size: int = 2048) -> np.ndarray:
@@ -117,6 +124,24 @@ def paint_mango_gradient(uv_mask: np.ndarray, out_arr: np.ndarray, size: int = 2
     out_arr[uv_mask] = np.clip(mango[uv_mask], 0, 255)
 
 
+def apply_outfit_paint(out: np.ndarray, alpha: np.ndarray, name: str) -> None:
+    """Lay assets/outfit_paint/<name>_paint.png over the texture: the pouches, medal, little mangoes and baskets,
+    already painted texel by texel for this UV layout. Where it covers, metalness (the texture's alpha) comes from
+    <name>_metal.png: only the brass buckles are metal."""
+    paint_p = os.path.join(PAINT_DIR, f"{name}_paint.png")
+    metal_p = os.path.join(PAINT_DIR, f"{name}_metal.png")
+    if not os.path.isfile(paint_p):
+        print(f"[WARN] Missing {paint_p}: the {name} texture keeps the old pouches and hip pieces")
+        return
+    paint = np.asarray(Image.open(paint_p).convert("RGBA"))
+    if paint.shape[:2] != out.shape[:2]:
+        raise SystemExit(f"{paint_p} is {paint.shape[1]}x{paint.shape[0]}, the texture is {out.shape[1]}x{out.shape[0]}")
+    cover = paint[..., 3] > 127
+    out[cover] = paint[cover, :3]
+    metal = np.asarray(Image.open(metal_p).convert("L")) > 127 if os.path.isfile(metal_p) else np.zeros_like(cover)
+    alpha[cover] = np.where(metal[cover], 255, 0)
+
+
 def build_upper_texture(front, back) -> Image.Image:
     rel = r"models/heroes_staging/kelvin_explorer/materials/kelvin_shape_upper_color_png_b45117d9.png"
     orig = np.asarray(Image.open(os.path.join(DEC_DIR, rel)).convert("RGBA"))
@@ -161,6 +186,10 @@ def build_upper_texture(front, back) -> Image.Image:
 
     # Paint chest medallion/charms ripe mango orange-gold!
     paint_mango_gradient(medallion_mask & is_blue, out)
+
+    # Mouldy leather pouches with a burned mango, the wooden medal and the two little mangoes on the chest
+    alpha = alpha.copy()
+    apply_outfit_paint(out, alpha, "upper")
 
     final_rgb = np.clip(out, 0, 255).astype(np.uint8)
     final_rgba = np.dstack([final_rgb, alpha])
@@ -231,6 +260,10 @@ def build_lower_texture(front, back) -> Image.Image:
     # Paint the 2 hanging hip flasks as ripe golden-orange-red mangoes with green stem tint at top!
     paint_mango_gradient(flask_mask, out)
 
+    # Wicker baskets of mangoes on the hip and the mouldy leather pouch with the burned mango
+    alpha = alpha.copy()
+    apply_outfit_paint(out, alpha, "lower")
+
     final_rgb = np.clip(out, 0, 255).astype(np.uint8)
     final_rgba = np.dstack([final_rgb, alpha])
     Image.fromarray(final_rgba, mode="RGBA").save(os.path.join(OUT_DIR, "kelvin_shape_lower_color.png"))
@@ -240,46 +273,17 @@ def build_lower_texture(front, back) -> Image.Image:
 
 
 def build_backpack_texture() -> Image.Image:
-    rel = r"models/heroes_staging/kelvin_explorer/materials/kelvin_shape_backpack_color_png_f81eab2e.png"
-    orig = np.asarray(Image.open(os.path.join(DEC_DIR, rel)).convert("RGBA"))
-    rgb = orig[..., :3].astype(np.float32)
-    alpha = orig[..., 3]
-
-    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    sat = rgb.max(axis=-1) - rgb.min(axis=-1)
-    lum = (0.299 * r + 0.587 * g + 0.114 * b)
-    is_blue_core = (b > r + 6) & (b > 72)
-    is_pod_shell = (~is_blue_core) & (sat < 45) & (lum > 35)
-    is_harness = (~is_blue_core) & (~is_pod_shell)
-
-    out = rgb.copy()
-    # Two shoulder pod housings -> Ripe vibrant mango-orange-red fruit shells with warm coral blush & subtle gold speckles!
-    shell_lum = np.clip(lum / 120.0, 0.45, 1.35)
-    yy, xx = np.mgrid[0:2048, 0:2048]
-    blush = 0.5 + 0.5 * np.sin(xx * 0.004 + yy * 0.003)
-    pod_r = 252.0 * np.power(shell_lum, 0.72)
-    pod_g = (118.0 - 42.0 * blush) * shell_lum
-    pod_b = (14.0 + 10.0 * blush) * shell_lum
-    out[is_pod_shell] = np.clip(np.stack([pod_r, pod_g, pod_b], axis=-1)[is_pod_shell], 0, 255)
-    # Subtle golden lenticel speckles on the giant mango backpack pods
-    dots = (((np.sin(xx * 0.055) * np.cos(yy * 0.055)) + 0.45 * np.cos((xx - yy) * 0.032)) > 1.24) & is_pod_shell
-    out[dots] = [255.0, 214.0, 86.0]
-
-    # Harness straps & metal buckles -> rich warm mahogany-bark leather
-    wood_lum = np.clip(lum / 105.0, 0.45, 1.35)
-    out[is_harness] = np.clip(np.stack([115.0 * wood_lum, 64.0 * wood_lum, 28.0 * wood_lum], axis=-1)[is_harness], 0, 255)
-
-    # Center cryo core -> Pressurized Glowing Golden-Orange Mango Juice Tank!
-    core_lum = np.clip(lum / 115.0, 0.55, 1.45)
-    mango_core = np.stack([255.0 * np.power(core_lum, 0.68), 120.0 * core_lum, 14.0 * core_lum], axis=-1)
-    out[is_blue_core] = np.clip(mango_core[is_blue_core], 0, 255)
-
-    final_rgb = np.clip(out, 0, 255).astype(np.uint8)
-    final_rgba = np.dstack([final_rgb, alpha])
-    Image.fromarray(final_rgba, mode="RGBA").save(os.path.join(OUT_DIR, "kelvin_shape_backpack_color.png"))
-    Image.fromarray(final_rgb, mode="RGB").save(os.path.join(OUT_DIR, "kelvin_shape_backpack_color_rgb.png"))
-    print("Saved backpack texture!")
-    return Image.fromarray(final_rgba, mode="RGBA")
+    """The giant mango backpack: the rotten mango with the 7K sticker, its leaves, stalk and rope, in the layout of
+    mango_pack_geom.py (the log is gone, so none of the old backpack texture is kept). Also the backpack's normal,
+    AO and glow maps, plain, so the mango has no bumps, shadows or glow from the old log."""
+    colour, normal, ao, glow = mango_pack_paint.build_maps()
+    Image.fromarray(colour, mode="RGBA").save(os.path.join(OUT_DIR, "kelvin_shape_backpack_color.png"))
+    Image.fromarray(colour[..., :3], mode="RGB").save(os.path.join(OUT_DIR, "kelvin_shape_backpack_color_rgb.png"))
+    Image.fromarray(normal, mode="RGBA").save(os.path.join(OUT_DIR, "kelvin_shape_backpack_normal.png"))
+    Image.fromarray(ao, mode="L").save(os.path.join(OUT_DIR, "kelvin_shape_backpack_ao.png"))
+    Image.fromarray(glow, mode="L").save(os.path.join(OUT_DIR, "kelvin_shape_backpack_selfillum.png"))
+    print("Saved backpack texture (giant rotten mango)!")
+    return Image.fromarray(colour, mode="RGBA")
 
 
 def build_gun_texture() -> Image.Image:
@@ -359,6 +363,20 @@ def render_gun_sheet(gun_tex: np.ndarray, out_path: str) -> None:
     print("Saved gun preview:", out_path)
 
 
+def render_mango_sheet(texs: dict, extra_prims: list, out_path: str) -> None:
+    """The giant mango backpack from behind, from the side and from the front, with the pouches and hip baskets."""
+    prims = [p for p in preview_3d.load_glb(VANILLA_GLB) if "kelvin_explorer_backpack" not in p[0].lower()]
+    prims += list(extra_prims)
+    views = [((180, 8), (0.0, 1.8, -0.2), 1.75), ((145, 10), (0.05, 1.85, -0.2), 1.55), ((0, 6), (0.0, 1.55, 0.0), 1.3)]
+    ims = [preview_3d.render_view(prims, texs, yaw, pitch, 800, 800, target=list(tgt), scale_mul=sc)
+           for (yaw, pitch), tgt, sc in views]
+    sheet = Image.new("RGB", (2400, 800))
+    for i, im in enumerate(ims):
+        sheet.paste(im, (i * 800, 0))
+    sheet.save(out_path)
+    print("Saved mango backpack preview:", out_path)
+
+
 def main() -> None:
     # Skill 2 (build_abilities.py) still paves its path with the branch fabric tile
     raw_br = np.asarray(Image.open(OUTFIT_BRANCH_JPG).convert("RGB"))
@@ -389,8 +407,11 @@ def main() -> None:
     }
     os.makedirs(os.path.join(BASE_DIR, "work", "previews"), exist_ok=True)
     _, nose, _, _ = pinocchio_preview_prims()
-    preview_3d.render_kelvin_sheet(texs, os.path.join(BASE_DIR, "work", "previews", "kelvin_biris_3d.png"), extra_prims=[nose])
+    mango = mango_pack_geom.preview_prim("kelvin_explorer_backpack")
+    preview_3d.render_kelvin_sheet(texs, os.path.join(BASE_DIR, "work", "previews", "kelvin_biris_3d.png"),
+                                   extra_prims=[nose, mango], drop_materials=("kelvin_explorer_backpack",))
     render_gun_sheet(texs["kelvin_gun"], os.path.join(BASE_DIR, "work", "previews", "pinocchio_gun_3d.png"))
+    render_mango_sheet(texs, [nose, mango], os.path.join(BASE_DIR, "work", "previews", "mango_pack_3d.png"))
 
 
 if __name__ == "__main__":

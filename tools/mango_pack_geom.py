@@ -21,20 +21,20 @@ import math
 
 import numpy as np
 
-# ---- shape (tuned on the concept board "mochila de manga", option 1) ----------------------------------
-FRUIT_TOP = (0.69, 1.98, -0.66)  # stalk end of the mango, glTF metres (back view: +x is screen left)
-FRUIT_HANG = (-1.0, -0.04, 0.0)  # from the stalk end towards the tip: across the back
-FRUIT_BELLY = (0.0, 1.0, 0.0)  # the rounder side of the mango faces up
-FRUIT_LENGTH = 1.36
-FRUIT_PLUMP = 0.78  # thickness relative to a normal mango's proportions
+# ---- shape (tuned on Option A diagonal + camera-facing 7K sticker) ----------------------------------
+FRUIT_TOP = (0.40, 2.20, -0.52)  # stalk end of the mango, glTF metres (back view: +x is screen left)
+FRUIT_HANG = (-0.75, -0.66, 0.04)  # diagonal across the back (upper-left shoulder toward lower-right waist)
+FRUIT_BELLY = (0.40, 0.90, -0.15)  # the rounder side of the mango faces up/left
+FRUIT_LENGTH = 1.16
+FRUIT_PLUMP = 0.80  # thickness relative to a normal mango's proportions
 FRUIT_FLAT = 0.84  # front to back squash, so it sits close to the back
-STICKER_VIEW = (0.0, 0.25, -1.0)  # the sticker and the blush face the camera behind the character, a bit from above
+STICKER_VIEW = (-0.88, 0.14, -0.45)  # angled toward the right-behind third-person combat-idle camera
 BAND_SPOTS = (0.3, 0.7)  # where the two rope loops go, as a fraction of the length from the stalk end
 BAND_RADIUS = 0.016
 BAND_OFFSET = 0.016  # rope centre distance from the skin (plus a bit, so it presses in rather than floats)
 STALK_LENGTH = 0.16
 STALK_RADII = (0.034, 0.024)
-STALK_OUT = (0.3, 0.2, -0.2)  # where the stalk and the leaves lean (outwards, up and back)
+STALK_OUT = (0.45, 0.50, -0.25)  # where the stalk and the leaves lean (outwards, up and back)
 LEAF_LENGTH = 0.5
 LEAF_SEED = 1
 

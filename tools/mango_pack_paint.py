@@ -21,7 +21,7 @@ import mango_pack_geom as mg
 
 STICKER_PNG = os.path.join(config.ASSETS_DIR, "mango_pack_sticker_7k.png")
 STICKER_WIDTH_M = 0.3  # sticker width on the fruit, metres
-STICKER_S = 0.5  # where along the fruit the sticker sits (0 = stalk end, 1 = tip)
+STICKER_S = 0.55  # where along the fruit the sticker sits (0 = stalk end, 1 = tip)
 ROTTEN = 0.8  # 0 = ripe, 1 = very rotten ("passada")
 SKIN_SEED = 21
 BLUSH_TURN = 0.11  # the red blush is centred this far around (in turns) from the side that faces the camera

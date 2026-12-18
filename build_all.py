@@ -60,6 +60,28 @@ def ensure_extra_vanilla_assets(citadel_dir: str) -> None:
                 os.makedirs(os.path.dirname(dec_p), exist_ok=True)
                 subprocess.run([config.S2V_CLI, "-i", vpk, "-f", rel, "-o", config.DEC_DIR, "-d"], check=True)
 
+    # Vanilla files the ability build also reads (sprite-sheet templates, the path's icicle material and its texture,
+    # decompiled for its alpha). Fetched when missing; a missing one is reported, not fatal, here.
+    optional_files = [
+        ("materials/particle/snowflake/snowflake_color.vtex_c", False),
+        ("materials/models/statuseffects/colorwarp_frosty_effigy_dire.vtex_c", False),
+        ("models/abilities/materials/ice_path_icicle.vmat_c", False),
+        ("models/abilities/materials/ice_path_color_png_8a9655eb.vtex_c", True),
+    ]
+    for rel, also_dec in optional_files:
+        raw_p = os.path.join(config.RAW_DIR, rel.replace("/", os.sep))
+        if not os.path.isfile(raw_p):
+            os.makedirs(os.path.dirname(raw_p), exist_ok=True)
+            subprocess.run([config.S2V_CLI, "-i", vpk, "-f", rel, "-o", config.RAW_DIR])
+        if not os.path.isfile(raw_p):
+            print(f"[WARN] nao achei {rel} no jogo")
+            continue
+        if also_dec:
+            dec_p = os.path.join(config.DEC_DIR, rel.replace("/", os.sep).replace(".vtex_c", ".png"))
+            if not os.path.isfile(dec_p):
+                os.makedirs(os.path.dirname(dec_p), exist_ok=True)
+                subprocess.run([config.S2V_CLI, "-i", vpk, "-f", rel, "-o", config.DEC_DIR, "-d"])
+
     vanilla_glb = os.path.join(config.UV_DIR, "kelvin_mats.glb")
     if not os.path.isfile(vanilla_glb):
         os.makedirs(config.UV_DIR, exist_ok=True)

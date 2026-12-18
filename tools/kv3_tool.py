@@ -776,12 +776,19 @@ def edit_vmat(
     texture_swaps: dict[str, str] | None = None,
     vector_overrides: dict[str, list[float]] | None = None,
     scalar_overrides: dict[str, float] | None = None,
+    int_overrides: dict[str, int] | None = None,
+    searchable_overrides: dict[str, int] | None = None,
 ) -> bytes:
-    """Edit a compiled .vmat_c material: swap texture paths and/or override vector/scalar params."""
+    """Edit a compiled .vmat_c material: swap texture paths and/or override vector/scalar/int params.
+
+    int_overrides sets m_intParams (the shader's F_ switches among them); searchable_overrides sets numbers in the
+    RED2 block's m_SearchableUserData (the compiler's notes about the material, e.g. renderbackfaces)."""
     hdr_ver, res_ver, blocks = parse_resource(in_bytes)
     swaps = texture_swaps or {}
     vec_ov = vector_overrides or {}
     scl_ov = scalar_overrides or {}
+    int_ov = int_overrides or {}
+    srch_ov = searchable_overrides or {}
     new_blocks = []
 
     for btype, bdata in blocks:
@@ -832,7 +839,25 @@ def edit_vmat(
                                 val_key = "m_flValue" if "m_flValue" in entry.value else "m_value"
                                 if pname in scl_ov and val_key in entry.value:
                                     entry.value[val_key] = KVValue(entry.value[val_key].vtype, float(scl_ov[pname]), entry.value[val_key].flag)
+                if int_ov and "m_intParams" in root.value:
+                    ip = root.value["m_intParams"]
+                    if ip.vtype == "array":
+                        for entry in ip.value:
+                            if entry.vtype == "object" and "m_name" in entry.value and "m_nValue" in entry.value:
+                                pname = entry.value["m_name"].value
+                                if pname in int_ov:
+                                    old = entry.value["m_nValue"]
+                                    entry.value["m_nValue"] = KVValue(old.vtype, int(int_ov[pname]), old.flag)
             new_blocks.append(("DATA", encode_kv3_v5(fmt_guid, root, compress=True)))
+        elif btype == "RED2" and srch_ov:
+            fmt_guid, _ver, _cm, root = decode_kv3(bdata)
+            sud = root.value.get("m_SearchableUserData") if root.vtype == "object" else None
+            if sud is not None and sud.vtype == "object":
+                for key, val in srch_ov.items():
+                    old = sud.value.get(key)
+                    if old is not None and isinstance(old.value, int) and not isinstance(old.value, bool):
+                        sud.value[key] = KVValue(old.vtype, int(val), old.flag)
+            new_blocks.append(("RED2", encode_kv3_v5(fmt_guid, root, compress=True)))
         else:
             new_blocks.append((btype, bdata))
     return build_resource(hdr_ver, res_ver, new_blocks)

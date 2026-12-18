@@ -61,9 +61,9 @@ def build_summary_sheet(out_path: str) -> None:
 
     # Bottom-right: 4 Skill Texture Previews (2x2 grid)
     skill_panels = [
-        ("SKILL 1: SUCO DE MANGA", os.path.join(TEX_DIR, "skill1_mango_juice_splash.png")),
-        ("SKILL 2: GALHOS DE MANGUEIRA", os.path.join(TEX_DIR, "skill2_ice_path_color.png")),
-        ("SKILL 3: MANGAS PODRES C/ FUNGOS", os.path.join(TEX_DIR, "skill3_rotten_mango_beam.png")),
+        ("SKILL 1: MANGA-GRANADA & SUCO", os.path.join(TEX_DIR, "skill1_mango_juice_puddle.png")),
+        ("SKILL 2: GALHO CARREGADO", os.path.join(TEX_DIR, "skill2_ice_path_color.png")),
+        ("SKILL 3: JATO DE SUCO DE MANGA PASSADA", os.path.join(TEX_DIR, "skill3_rotten_mango_beam.png")),
         ("SKILL 4: MANGA GIGANTE (ULT)", os.path.join(PREV_DIR, "giant_mango_ult_3d.png") if os.path.exists(os.path.join(PREV_DIR, "giant_mango_ult_3d.png")) else os.path.join(TEX_DIR, "skill4_ice_dome_color.png")),
     ]
     for i, (lbl, fpath) in enumerate(skill_panels):
@@ -144,10 +144,17 @@ def main() -> None:
         "  mangas), botas peludas com respingos de manga e mochilas/cantis de suco.\n"
         "- Arma: boneco de madeira com nariz de mentiroso bem comprido, raminhos\n"
         "  com folhas e duas mangas penduradas na ponta (os tiros saem do nariz).\n"
-        "- Skill 1 (Granada): Manga madura + efeito de suco de manga dourado no chao/alvos.\n"
-        "- Skill 2 (Caminho): Caminho de galhos e folhas de mangueira.\n"
-        "- Skill 3 (Raio): Raio de mangas podres com fungos verdes/roxos.\n"
-        "- Skill 4 (Redoma): Redoma de mangueira com galhos, folhas e mangas.\n"
+        "- Skill 1 (Granada): uma manga de verdade (cabinho e folha) no lugar da\n"
+        "  granada; ao estourar, uma poca de suco marca a area toda e uma coroa de\n"
+        "  suco sobe na borda, com gotas espirrando pra todo lado.\n"
+        "- Skill 2 (Caminho): o caminho virou um galho de mangueira carregado:\n"
+        "  casca com umas manchinhas brancas de podre, raminhos saindo das\n"
+        "  beiradas, folhas caindo e mangas penduradas embaixo do galho.\n"
+        "- Skill 3 (Raio): Jato de suco de manga passada, mangas com o adesivo 7K\n"
+        "  surfando no raio, e no acerto um 'pof' de mofo com mosquinhas de fruta.\n"
+        "- Skill 4 (Redoma): por fora continua a manga gigante; por dentro, quem\n"
+        "  estiver na ult fica numa arena rodeada de mangueiras carregadas de manga,\n"
+        "  com um buraco de ceu no alto. No chao, um anel de suco dourado.\n"
         "- HUD & Retratos: Retrato customizado do Biris e 4 icones de habilidade.\n\n"
         "COMO INSTALAR NO DEADLOCK MOD MANAGER (RECOMENDADO):\n"
         "1. Abra o Deadlock Mod Manager.\n"

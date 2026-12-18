@@ -1,52 +1,80 @@
-HOMEM MANGA - ATUALIZACAO (versao para testar)
-==============================================
+HOMEM MANGA - ATUALIZACAO DAS SKILLS (versao para testar)
+=========================================================
 
 O QUE MUDOU DESDE O ULTIMO PACOTE
-- Bolsinhas: couro mofado com uma manga queimada.
-- Peito: rodela de madeira com manga queimada e duas manguinhas
-  penduradas.
-- Cintura: os cantis viraram cestos de vime com mangas.
-- Mais uns ajustes no modelo e nas texturas.
-- Continua tudo do pacote anterior: roupa A (mangueira podre) e a
-  arma de Pinoquio 3.
+- Skill 1 (granada): agora e uma manga de verdade, com cabinho e uma
+  folha comprida. No voo ela pinga suco; ao estourar, uma poca de suco
+  marca a area inteira, sobe uma coroa de suco na borda e espirram gotas
+  pra todo lado.
+- Skill 2 (caminho): virou um galho grosso de mangueira, com casca e so
+  umas manchinhas brancas de podre. Saem raminhos com folhas das
+  beiradas, folhas caem no chao e ficam mangas penduradas embaixo do
+  galho.
+- Skill 3 (raio): jato de suco de manga passada, com mangas inteiras
+  (com o adesivo 7K) surfando no raio. No acerto sai um "pof" de mofo e
+  mosquinhas de fruta pousam no inimigo.
+- Ult: por fora continua a manga gigante. Por dentro, quem estiver na
+  ult fica numa arena rodeada de mangueiras carregadas de manga, com um
+  buraco de ceu la no alto. No chao, um anel de suco dourado.
+- Continua tudo do pacote anterior: a roupa (mangueira podre), a arma de
+  Pinoquio, as bolsinhas e os cestos de vime.
 
 O QUE TEM AQUI
-- atualizacao.zip ................... os arquivos novos/alterados do
-                                      repo (ja inclui tudo do pacote
-                                      anterior)
-- atualizacao_completo.patch ........ as mesmas mudancas em patch do
-                                      git, para o repo limpo (commit
-                                      b2c931f, igual ao GitHub)
-- atualizacao_so_novidades.patch .... so o que mudou desde o pacote
-                                      anterior
+- atualizacao_skills.zip .................. os arquivos novos/alterados
+                                            do repo (ja inclui tudo dos
+                                            pacotes anteriores)
+- atualizacao_skills_completo.patch ....... as mesmas mudancas em patch
+                                            do git, para o repo limpo
+                                            (commit b2c931f, igual ao
+                                            GitHub)
+- atualizacao_skills_so_novidades.patch ... so o que mudou desde o
+                                            ultimo pacote
 
 COMO MONTAR O MOD (no PC com o Deadlock, o mesmo jeito de sempre)
-1. Extraia atualizacao.zip por cima da pasta manga-man-deadlock
-   (substitui e adiciona arquivos, nao apaga nada). Funciona com ou
-   sem o pacote anterior ja colocado.
+1. Extraia atualizacao_skills.zip por cima da pasta manga-man-deadlock
+   (substitui e adiciona arquivos, nao apaga nada). Funciona com ou sem
+   os pacotes anteriores ja colocados.
    Ou, com git, use UM dos dois:
-       repo limpo, igual ao GitHub:   git apply atualizacao_completo.patch
-       ja com o pacote anterior:      git apply atualizacao_so_novidades.patch
+       repo limpo, igual ao GitHub:   git apply atualizacao_skills_completo.patch
+       ja com o ultimo pacote:        git apply atualizacao_skills_so_novidades.patch
 2. pip install -r requirements.txt
 3. python build_all.py
    O mod sai em dist/Homem_Manga_Kelvin_DMM.zip e dist/pak99_dir.vpk.
+   Na parte das skills, o normal e aparecer estas linhas:
+       Mango grenade: ... OK!
+       mangas penduradas: ... OK!
+       ult por dentro: arena de mangueiras ... OK!
+       Recolored & packed 126 particle systems!
    Se aparecer alguma linha "[WARN]" ou algum erro no build, manda o
-   texto.
+   texto. Se o aviso for "[WARN] ult por dentro ...", o mod sai do mesmo
+   jeito, so que com a ult de antes (so a manga, igual por dentro e por
+   fora).
 
 O QUE TESTAR NO JOGO
-- O Kelvin carrega sem travar.
-- Joga normal com ele: anda, pula, atira, usa as skills, morre. Olha o
-  boneco de todos os lados, de perto e de longe.
-- Se alguma coisa ficar estranha (atravessando o corpo, piscando,
-  brilhando, sumindo de longe ou atrapalhando a visao), tira print e
-  manda.
-- As bolsinhas, a rodela do peito com as manguinhas e os cestos de
-  vime.
-- A arma de Pinoquio continua igual (nariz, tiros saindo da ponta).
+- Usa cada skill varias vezes, de perto e de longe, em lugar claro e
+  escuro.
+- Skill 1: a manga voando (cabinho e folha), a poca de suco cobrindo a
+  area da skill e a coroa de suco na borda.
+- Skill 2: o galho, as folhas e as mangas penduradas embaixo (ve se
+  nenhuma fica flutuando ou enterrada no chao).
+- Skill 3: o jato, as mangas surfando, o "pof" e as mosquinhas no
+  inimigo.
+- Ult (o mais importante desta vez), entrando e saindo dela varias vezes:
+  - De FORA tem que aparecer so a manga gigante de sempre. Se der pra
+    ver as arvores por fora, tira print.
+  - De DENTRO tem que aparecer a arena de mangueiras em volta e o ceu
+    pelo buraco la em cima.
+  - Ve se pisca, se some de algum angulo e se fica escuro ou claro
+    demais.
+- Os efeitos nao podem atrapalhar a visao (a sua e a de quem ta do outro
+  lado) mais do que o gelo normal atrapalhava.
+- Se alguma coisa ficar estranha, tira print (de dentro e de fora, no
+  caso da ult) e manda.
 
 AINDA NAO TESTADO
-- Dentro do jogo (aqui eu nao tenho o Deadlock). Os modelos passaram
-  no teste do Source2Viewer e o build das texturas rodou inteiro aqui,
-  mas com arquivos de teste no lugar dos arquivos do jogo.
-- A compressao final das texturas (texconv), que so roda no PC de
-  voces.
+- Dentro do jogo (aqui eu nao tenho o Deadlock). Tudo passou no teste do
+  Source2Viewer e o build rodou inteiro aqui, mas com arquivos de teste
+  no lugar dos arquivos do jogo.
+- A compressao final das texturas (texconv), que so roda no PC de voces.
+- A ult com duas cascas (uma pra quem ta fora e outra pra quem ta
+  dentro) e o que mais pode sair diferente no jogo.

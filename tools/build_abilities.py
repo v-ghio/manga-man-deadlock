@@ -15,6 +15,14 @@ import vtex_packer
 import kv3_tool
 import preview_3d
 import config
+import mango_arena_art
+import mango_beam_art
+import mango_branch_art
+import mango_burst_art
+import mango_dome
+import mango_grenade
+import mango_hanging
+import particle_tweaks
 from scipy.ndimage import distance_transform_edt
 
 BASE_DIR = config.BASE_DIR
@@ -24,19 +32,6 @@ TEX_DIR = config.TEX_DIR
 BUILD_DIR = config.BUILD_DIR
 S2V_CLI = config.S2V_CLI
 
-BRANCH_JPG = os.path.join(config.ASSETS_DIR, "skill2_ice_path_branches.jpg")
-SPLASH_JPG = os.path.join(config.ASSETS_DIR, "skill1_mango_juice_splash.jpg")
-FUNGAL_JPG = os.path.join(config.ASSETS_DIR, "skill3_fungal_mango_beam.jpg")
-
-
-def make_seamless(rgb: np.ndarray, size: int) -> np.ndarray:
-    im = cv2.resize(rgb, (size, size), interpolation=cv2.INTER_LANCZOS4).astype(np.float32)
-    half = size // 2
-    shifted = np.roll(np.roll(im, half, axis=0), half, axis=1)
-    y = np.abs(np.linspace(-1.0, 1.0, size, dtype=np.float32))[:, None]
-    x = np.abs(np.linspace(-1.0, 1.0, size, dtype=np.float32))[None, :]
-    edge = np.clip((np.maximum(x, y) - 0.72) / 0.28, 0.0, 1.0)[..., None]
-    return np.clip(im * (1.0 - edge) + shifted * edge, 0, 255).astype(np.uint8)
 
 
 def height_to_normal_roughness(rgb: np.ndarray, roughness_val: int = 165, strength: float = 2.4) -> Image.Image:
@@ -93,7 +88,7 @@ def redirect_vmdl_material(raw_rel: str, build_rel: str, old_mat: str, new_mat: 
 
 
 def build_sprite_helpers() -> None:
-    """Build custom sprite sheets, flares, chunks, and 3D colorwarp LUT to eliminate all icy-blue sprites."""
+    """Build custom sprite sheets, the mango flare and the 3D colorwarp LUT to eliminate all icy-blue sprites."""
     tpl_512 = os.path.join(RAW_DIR, r"materials/particle/ice_surface_color_psd_a64f473d.vtex_c")
     tpl_snow = os.path.join(RAW_DIR, r"materials/particle/snowflake/snowflake_color.vtex_c")
     tpl_snow_nrm = os.path.join(RAW_DIR, r"materials/particle/snowflake/snowflake_normal.vtex_c")
@@ -143,55 +138,15 @@ def build_sprite_helpers() -> None:
         srgb=True,
     )
 
-    # 2. Painterly Mango Leaf & Mango Fruit 2-frame sprite sheet (1024x512, matches snowflake_color SHEET)
-    sheet_leaf = Image.new("RGBA", (1024, 512), (0, 0, 0, 0))
-    # Frame 0 (left 512x512): Painterly mango leaf cluster with golden veins & shading
-    dl = ImageDraw.Draw(sheet_leaf)
-    leaves_spec = [
-        ((256, 260), -38, 1.0, (44, 134, 42, 255), (126, 202, 74, 255)),
-        ((246, 260), 28, 0.92, (56, 152, 48, 255), (144, 214, 82, 255)),
-        ((260, 240), -5, 1.08, (64, 168, 52, 255), (165, 228, 92, 255)),
-    ]
-    for (cx, cy), ang_deg, sc, fill_c, vein_c in leaves_spec:
-        lf = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-        dlf = ImageDraw.Draw(lf)
-        rx, ry = int(58 * sc), int(165 * sc)
-        # Curved pointed mango leaf silhouette
-        pts = [
-            (256, 256 - ry),
-            (256 + int(rx * 0.78), 256 - int(ry * 0.42)),
-            (256 + rx, 256 + int(ry * 0.08)),
-            (256 + int(rx * 0.65), 256 + int(ry * 0.68)),
-            (256, 256 + ry),
-            (256 - int(rx * 0.65), 256 + int(ry * 0.68)),
-            (256 - rx, 256 + int(ry * 0.08)),
-            (256 - int(rx * 0.78), 256 - int(ry * 0.42)),
-        ]
-        dlf.polygon(pts, fill=fill_c)
-        dlf.line([(256, 256 - ry + 14), (256, 256 + ry + 18)], fill=vein_c, width=8)
-        for vy in range(256 - ry + 55, 256 + ry - 35, 38):
-            dlf.line([(256, vy), (256 + int(rx * 0.72), vy - 22)], fill=vein_c, width=4)
-            dlf.line([(256, vy), (256 - int(rx * 0.72), vy - 22)], fill=vein_c, width=4)
-        lf_rot = lf.rotate(ang_deg, resample=Image.Resampling.BICUBIC, center=(256, 256))
-        sheet_leaf.alpha_composite(lf_rot, (cx - 256, cy - 256))
+    # 2. Skill 2's foliage (mango_branch_art.py), both 1024x512 with the snowflake sheet's 2 one-frame sequences:
+    #    mango_leaf_sheet = a twig with alternate long leaves / one with young copper leaves (never a fan),
+    #    mango_leaf_fall = one green mango leaf / one going yellow (falling and drifting leaves, leaf litter)
+    for name, arr in (("mango_leaf_sheet", mango_branch_art.twig_sheet()), ("mango_leaf_fall", mango_branch_art.leaf_sheet())):
+        img = Image.fromarray(arr, mode="RGBA")
+        img.save(os.path.join(TEX_DIR, f"skill2_{name}.png"))
+        vtex_packer.pack_vtex_file(tpl_snow, img, os.path.join(BUILD_DIR, rf"materials/particle/abilities/kelvin/{name}.vtex_c"), srgb=True)
 
-    # Frame 1 (right 512x512): Ripe glowing golden-orange-red mango fruit with green leaf!
-    dl.ellipse([660, 125, 895, 425], fill=(248, 128, 18, 255))
-    dl.ellipse([650, 210, 865, 445], fill=(255, 178, 28, 255))
-    dl.chord([660, 125, 895, 310], start=185, end=355, fill=(236, 76, 24, 240))
-    dl.ellipse([700, 175, 765, 275], fill=(255, 232, 115, 230))  # glossy highlight
-    dl.line([(775, 132), (792, 72)], fill=(92, 58, 28, 255), width=12)  # woody stem
-    dl.polygon([(792, 92), (898, 60), (924, 110), (824, 128)], fill=(64, 162, 52, 255))  # attached leaf
-    dl.line([(794, 96), (904, 92)], fill=(150, 218, 86, 255), width=5)
-
-    vtex_packer.pack_vtex_file(
-        tpl_snow,
-        sheet_leaf,
-        os.path.join(BUILD_DIR, r"materials/particle/abilities/kelvin/mango_leaf_sheet.vtex_c"),
-        srgb=True,
-    )
-
-    # 3. Radial Glow Flares (512x512): mango_flare (golden-orange) & rotten_mango_flare (moldy green-ochre)
+    # 3. Radial Glow Flare (512x512): mango_flare (golden-orange). Skill 3's textures come from build_skill_3.
     yy, xx = np.mgrid[0:512, 0:512]
     dist = np.sqrt((xx - 255.5) ** 2 + (yy - 255.5) ** 2) / 250.0
     glow = np.clip(1.0 - dist, 0.0, 1.0) ** 2.2
@@ -205,31 +160,7 @@ def build_sprite_helpers() -> None:
     mf_rgba = np.dstack([mf_rgb, np.clip(glow * 255.0, 0, 255).astype(np.uint8)])
     vtex_packer.pack_vtex_file(tpl_512, Image.fromarray(mf_rgba, mode="RGBA"), os.path.join(BUILD_DIR, r"materials/particle/abilities/kelvin/mango_flare.vtex_c"), srgb=True)
 
-    rf_rgb = np.stack([
-        np.clip(148.0 * glow + 195.0 * core, 0, 255),
-        np.clip(188.0 * glow + 235.0 * core, 0, 255),
-        np.clip(45.0 * glow + 68.0 * core, 0, 255),
-    ], axis=-1).astype(np.uint8)
-    rf_rgba = np.dstack([rf_rgb, np.clip(glow * 255.0, 0, 255).astype(np.uint8)])
-    vtex_packer.pack_vtex_file(tpl_512, Image.fromarray(rf_rgba, mode="RGBA"), os.path.join(BUILD_DIR, r"materials/particle/abilities/kelvin/rotten_mango_flare.vtex_c"), srgb=True)
-
-    # 4. Rotten Mango Chunks & Spores (512x512, replaces ice_bits.vtex on Skill 3)
-    chunks = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-    dc = ImageDraw.Draw(chunks)
-    blobs = [
-        ((140, 140, 48), (154, 118, 24, 255), (105, 165, 55, 240)),
-        ((355, 145, 42), (128, 92, 22, 255), (92, 152, 48, 240)),
-        ((155, 355, 44), (168, 126, 26, 255), (118, 178, 62, 240)),
-        ((360, 350, 50), (140, 102, 20, 255), (95, 58, 102, 235)),
-    ]
-    for (cx, cy, cr), col_pulp, col_mold in blobs:
-        dc.ellipse([cx - cr, cy - cr, cx + cr, cy + cr], fill=col_pulp)
-        dc.ellipse([cx - cr // 2, cy - cr // 2, cx + cr // 3, cy + cr // 3], fill=col_mold)
-    for sx, sy, sr in [(256, 95, 16), (90, 256, 14), (420, 250, 18), (255, 255, 22), (260, 425, 15)]:
-        dc.ellipse([sx - sr, sy - sr, sx + sr, sy + sr], fill=(125, 188, 60, 225))
-    vtex_packer.pack_vtex_file(tpl_512, chunks, os.path.join(BUILD_DIR, r"materials/particle/abilities/kelvin/rotten_mango_chunks.vtex_c"), srgb=True)
-
-    # 5. 3D Colorwarp LUT (32x32x4 RGBA8888): warm golden-orange mango juice tint instead of frostbite blue
+    # 4. 3D Colorwarp LUT (32x32x4 RGBA8888): warm golden-orange mango juice tint instead of frostbite blue
     lut_tpl = open(os.path.join(RAW_DIR, r"materials/models/statuseffects/colorwarp_frosty_effigy_dire.vtex_c"), "rb").read()
     info = vtex_packer.parse_vtex_header(lut_tpl)
     hdr = bytearray(lut_tpl[: info["file_size"]])
@@ -242,11 +173,20 @@ def build_sprite_helpers() -> None:
     new_lut[:, 2] = np.clip(lut_raw[:, 2] * 0.25 + (lum * 0.18) * 0.75, 0, 255)
     struct.pack_into("<4f", hdr, info["data_off"] + 4, 0.72, 0.36, 0.06, 1.0)
     save_raw_or_build(r"materials/particle/abilities/kelvin/colorwarp_mango_juice.vtex_c", bytes(hdr) + new_lut.astype(np.uint8).tobytes())
-    print("Built sprite sheets, flares, chunks, and 3D colorwarp LUT!")
+    print("Built sprite sheets, flare and 3D colorwarp LUT!")
 
 
 def build_skill_1() -> None:
-    print("=== Building Skill 1: Bola de Manga & Suco de Manga ===")
+    print("=== Building Skill 1: Manga de verdade & Estouro de Suco (gotas, coroa na borda, poca na area toda) ===")
+    tpl_512 = os.path.join(RAW_DIR, r"materials/particle/ice_surface_color_psd_a64f473d.vtex_c")
+    tpl_lower = os.path.join(RAW_DIR, r"models/heroes_staging/kelvin_explorer/materials/kelvin_shape_lower_color_png_10a75f59.vtex_c")
+    vmat_lower = open(os.path.join(RAW_DIR, r"models/heroes_staging/kelvin_explorer/materials/kelvin_explorer_lower.vmat_c"), "rb").read()
+    lower_color = "models/heroes_staging/kelvin_explorer/materials/kelvin_shape_lower_color_png_10a75f59.vtex"
+    lower_normal = "models/heroes_staging/kelvin_explorer/materials/kelvin_shape_lower_normal_png_bea69c54.vtex"
+    lower_vmat = "models/heroes_staging/kelvin_explorer/materials/kelvin_explorer_lower.vmat"
+    flat_normal = "materials/default/default_normal_tga_7be61377.vtex"
+
+    # 1. The gun's bullets keep the plain mango-orange material (kelvin_mango_bomb.vmat).
     sz = 1024
     yy, xx = np.mgrid[0:sz, 0:sz]
     t = yy / float(sz - 1)
@@ -259,22 +199,13 @@ def build_skill_1() -> None:
     mango_rgba_2k = np.dstack([np.asarray(mango_rgb_2k), np.zeros((2048, 2048), dtype=np.uint8)])
     mango_img = Image.fromarray(mango_rgba_2k, mode="RGBA")
     mango_img.save(os.path.join(TEX_DIR, "skill1_mango_bomb_color.png"))
-
-    tpl_lower = os.path.join(RAW_DIR, r"models/heroes_staging/kelvin_explorer/materials/kelvin_shape_lower_color_png_10a75f59.vtex_c")
-    vtex_packer.pack_vtex_file(
-        tpl_lower,
-        mango_img,
-        os.path.join(BUILD_DIR, r"models/abilities/materials/kelvin_mango_bomb_color.vtex_c"),
-        srgb=True,
-    )
-
-    vmat_lower = open(os.path.join(RAW_DIR, r"models/heroes_staging/kelvin_explorer/materials/kelvin_explorer_lower.vmat_c"), "rb").read()
+    vtex_packer.pack_vtex_file(tpl_lower, mango_img, os.path.join(BUILD_DIR, r"models/abilities/materials/kelvin_mango_bomb_color.vtex_c"), srgb=True)
     mango_vmat = kv3_tool.edit_vmat(
         vmat_lower,
         texture_swaps={
-            "models/heroes_staging/kelvin_explorer/materials/kelvin_shape_lower_color_png_10a75f59.vtex": "models/abilities/materials/kelvin_mango_bomb_color.vtex",
-            "models/heroes_staging/kelvin_explorer/materials/kelvin_shape_lower_normal_png_bea69c54.vtex": "materials/default/default_normal_tga_7be61377.vtex",
-            "models/heroes_staging/kelvin_explorer/materials/kelvin_explorer_lower.vmat": "models/abilities/materials/kelvin_mango_bomb.vmat",
+            lower_color: "models/abilities/materials/kelvin_mango_bomb_color.vtex",
+            lower_normal: flat_normal,
+            lower_vmat: "models/abilities/materials/kelvin_mango_bomb.vmat",
         },
         vector_overrides={
             "g_vColorTint1": [1.0, 1.0, 1.0, 1.0],
@@ -283,19 +214,40 @@ def build_skill_1() -> None:
         },
     )
     save_raw_or_build(r"models/abilities/materials/kelvin_mango_bomb.vmat_c", mango_vmat)
-
-    redirect_vmdl_material(
-        r"models/abilities/kelvin_fx_bomb_model.vmdl_c",
-        r"models/abilities/kelvin_fx_bomb_model.vmdl_c",
-        "models/heroes_staging/kelvin_explorer/materials/kelvin_explorer_lower.vmat",
-        "models/abilities/materials/kelvin_mango_bomb.vmat",
-    )
     redirect_vmdl_material(
         r"models/abilities/kelvin_ice_projectile_model.vmdl_c",
         r"models/abilities/kelvin_ice_projectile_model.vmdl_c",
         "models/abilities/materials/ice_shard.vmat",
         "models/abilities/materials/kelvin_mango_bomb.vmat",
     )
+
+    # 2. The grenade: the canister becomes a real ripe mango (stalk and one long leaf) with its own material.
+    grenade_rgba = mango_grenade.paint_colour()
+    Image.fromarray(grenade_rgba, mode="RGBA").save(os.path.join(TEX_DIR, "skill1_mango_grenade_color.png"))
+    vtex_packer.pack_vtex_file(tpl_lower, Image.fromarray(grenade_rgba, mode="RGBA"),
+                               os.path.join(BUILD_DIR, mango_grenade.COLOR_TEXTURE.replace("/", os.sep) + "_c"), srgb=True)
+    save_raw_or_build(
+        mango_grenade.MATERIAL + "_c",
+        kv3_tool.edit_vmat(
+            vmat_lower,
+            texture_swaps={lower_color: mango_grenade.COLOR_TEXTURE, lower_normal: flat_normal, lower_vmat: mango_grenade.MATERIAL},
+            vector_overrides={
+                "g_vColorTint1": [1.0, 1.0, 1.0, 1.0],
+                "g_vAlbedoContrastSaturationBrightness1": [1.0, 1.0, 0.95, 0.0],  # the outfit's 0.75 would dull the fruit
+                "g_vSolidOutlineTint1": [0.34, 0.10, 0.04, 0.0],
+                "TextureNprTramsissiveColor1": [0.5, 0.26, 0.05, 0.0],
+            },
+        ),
+    )
+    bomb_rel = r"models/abilities/kelvin_fx_bomb_model.vmdl_c"
+    bomb_out = os.path.join(BUILD_DIR, bomb_rel.replace("/", os.sep))
+    os.makedirs(os.path.dirname(bomb_out), exist_ok=True)
+    rep = mango_grenade.write_model(os.path.join(RAW_DIR, bomb_rel.replace("/", os.sep)), bomb_out)
+    chk_glb = os.path.join(TEX_DIR, "kelvin_fx_bomb_model.vmdl_c_check.glb")
+    chk = subprocess.run([S2V_CLI, "-i", bomb_out, "-o", chk_glb, "--gltf_export_format", "glb"], capture_output=True, text=True)
+    if chk.returncode != 0:
+        raise RuntimeError(f"The mango grenade model failed the S2V check: {chk.stderr}")
+    print(f"Mango grenade: {rep['vertices']} vertices, {rep['triangles']} triangles ({rep['old_material']} -> {mango_grenade.MATERIAL}) OK!")
 
     orig_bfx = np.asarray(Image.open(os.path.join(DEC_DIR, r"models/heroes_staging/kelvin/materials/kelvin_bomb_fx_color_png_a69a19a0.png")).convert("RGBA"))
     bfx_lum = np.clip((0.299 * orig_bfx[..., 0] + 0.587 * orig_bfx[..., 1] + 0.114 * orig_bfx[..., 2]) / 180.0, 0.45, 1.25)
@@ -308,16 +260,15 @@ def build_skill_1() -> None:
         srgb=True,
     )
 
-    sp_rgb = np.asarray(Image.open(SPLASH_JPG).convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS), dtype=np.float32)
-    sp_max = sp_rgb.max(axis=-1)
-    sp_alpha = np.clip((sp_max - 14.0) / 110.0, 0.0, 1.0)
-    sp_boost = np.where(sp_alpha[..., None] > 0.05, np.clip(sp_rgb / np.maximum(sp_alpha[..., None], 0.35), 0, 255), sp_rgb)
-    sp_rgba = np.dstack([sp_boost.astype(np.uint8), (sp_alpha * 255.0).astype(np.uint8)])
-    Image.fromarray(sp_rgba, mode="RGBA").save(os.path.join(TEX_DIR, "skill1_mango_juice_splash.png"))
-
+    # 3. The burst: juice drops and the juice crown (sprites), the puddle over the whole area, the bubble's juice film.
+    art = {name: mango_beam_art.to_image(painter()) for name, painter in mango_burst_art.TEXTURES.items()}
+    for name, img in art.items():
+        img.save(os.path.join(TEX_DIR, f"skill1_{name}.png"))
+    for name in ("mango_juice_drop", "mango_juice_crown"):
+        vtex_packer.pack_vtex_file(tpl_512, art[name], os.path.join(BUILD_DIR, r"materials/particle/abilities/kelvin", f"{name}.vtex_c"), srgb=True)
     vtex_packer.pack_vtex_file(
         os.path.join(RAW_DIR, r"materials/particle/ground/ground_frost_projected_psd_6ed4c641.vtex_c"),
-        Image.fromarray(sp_rgba, mode="RGBA"),
+        art["mango_juice_puddle"],
         os.path.join(BUILD_DIR, r"materials/particle/abilities/kelvin/mango_juice_ground_projected.vtex_c"),
         srgb=True,
     )
@@ -327,22 +278,11 @@ def build_skill_1() -> None:
         kv3_tool.edit_vmat(
             gp_vmat,
             texture_swaps={"materials/particle/ground/ground_frost_projected_psd_6ed4c641.vtex": "materials/particle/abilities/kelvin/mango_juice_ground_projected.vtex"},
-            vector_overrides={"TextureColor": [1.0, 0.78, 0.25, 1.0], "g_vColorTint": [1.0, 0.85, 0.45, 0.0]},
+            vector_overrides={"TextureColor": [1.0, 1.0, 1.0, 1.0], "g_vColorTint": [1.0, 1.0, 1.0, 0.0]},  # the art has its colours
         ),
     )
-
-    surf_rgba = Image.fromarray(sp_rgba, mode="RGBA").resize((512, 512), Image.Resampling.LANCZOS)
-    s_arr = np.asarray(surf_rgba, dtype=np.float32)
-    s_arr[..., 0] = np.clip(s_arr[..., 0] * 0.6 + 100.0, 0, 255)
-    s_arr[..., 1] = np.clip(s_arr[..., 1] * 0.6 + 60.0, 0, 255)
-    s_arr[..., 2] = np.clip(s_arr[..., 2] * 0.4 + 8.0, 0, 255)
-    s_arr[..., 3] = np.clip(s_arr[..., 3] * 0.55 + 110.0, 0, 255)
-    vtex_packer.pack_vtex_file(
-        os.path.join(RAW_DIR, r"materials/particle/ice_surface_color_psd_a64f473d.vtex_c"),
-        Image.fromarray(s_arr.astype(np.uint8), mode="RGBA"),
-        os.path.join(BUILD_DIR, r"materials/particle/abilities/kelvin/mango_juice_surface.vtex_c"),
-        srgb=True,
-    )
+    vtex_packer.pack_vtex_file(tpl_512, art["mango_juice_film"],
+                               os.path.join(BUILD_DIR, r"materials/particle/abilities/kelvin/mango_juice_surface.vtex_c"), srgb=True)
     for rel_ex in [
         r"materials/models/particle/kelvin_ice_grenade_explosion_model_v2.vmat_c",
         r"materials/models/particle/kelvin_ice_grenade_explosion_model.vmat_c",
@@ -352,26 +292,32 @@ def build_skill_1() -> None:
             rel_ex,
             kv3_tool.edit_vmat(
                 ex_b,
-                texture_swaps={"materials/particle/ice_surface_color_psd_a64f473d.vtex": "materials/particle/abilities/kelvin/mango_juice_surface.vtex"},
+                texture_swaps={
+                    "materials/particle/ice_surface_color_psd_a64f473d.vtex": "materials/particle/abilities/kelvin/mango_juice_surface.vtex",
+                    "models/abilities/materials/ice_dome_rough_psd_be31a7c5.vtex": flat_normal,  # no ice relief
+                },
                 vector_overrides={"g_vHighlightTint1": [1.0, 0.65, 0.08, 0.0], "g_vSelfIllumTint1": [1.0, 0.72, 0.16, 0.0]},
             ),
         )
 
 
 def build_skill_2() -> None:
-    print("=== Building Skill 2: Caminho de Galhos de Mangueira ===")
-    tile_raw = np.asarray(Image.open(os.path.join(TEX_DIR, "tile_mango_branches_2048.png")).convert("RGB"), dtype=np.float32)
-    # Lift brightness/saturation ~18% so branches, leaves, and mangoes read vibrantly even on low FPS/indoor lighting
-    tile = np.clip(tile_raw * 1.18 + 12.0, 0, 255).astype(np.uint8)
-    rgba = np.dstack([tile, np.zeros((2048, 2048), dtype=np.uint8)])
+    print("=== Building Skill 2: Galho Carregado (casca de mangueira, raminhos, folhas e mangas penduradas) ===")
+    # The path's floor: bark of a mango branch with a little white rot (mango_branch_art.branch_tile). The colour
+    # map's alpha is metalness (none) and the normal map comes from the bark's own height, not from its colours.
+    col, hgt, cover = mango_branch_art.branch_tile()
+    tile = np.clip(col * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    rgba = np.dstack([tile, np.zeros(tile.shape[:2], dtype=np.uint8)])
     Image.fromarray(rgba, mode="RGBA").save(os.path.join(TEX_DIR, "skill2_ice_path_color.png"))
+    print(f"  casca: mofo branco em {cover.mean() * 100:.1f}% da textura")
     vtex_packer.pack_vtex_file(
         os.path.join(RAW_DIR, r"models/abilities/materials/ice_path_color_png_5abfa2f6.vtex_c"),
         Image.fromarray(rgba, mode="RGBA"),
         os.path.join(BUILD_DIR, r"models/abilities/materials/ice_path_color_png_5abfa2f6.vtex_c"),
         srgb=True,
     )
-    nrm = height_to_normal_roughness(tile, roughness_val=175, strength=2.6)
+    nrm = Image.fromarray(mango_branch_art.normal_roughness(hgt, cover), mode="RGBA")
+    nrm.save(os.path.join(TEX_DIR, "skill2_ice_path_normal.png"))
     vtex_packer.pack_vtex_file(
         os.path.join(RAW_DIR, r"models/abilities/materials/ice_path_normal_png_61af9252.vtex_c"),
         nrm,
@@ -384,10 +330,10 @@ def build_skill_2() -> None:
         kv3_tool.edit_vmat(
             ip_b,
             vector_overrides={
-                "g_vCloakColorTint1": [0.88, 0.96, 0.68, 1.0],
+                "g_vCloakColorTint1": [0.92, 0.86, 0.74, 1.0],
                 "g_vColorTint1": [1.0, 1.0, 1.0, 1.0],
-                "g_vDetailColorTint1": [0.98, 0.95, 0.84, 0.0],
-                "g_vSelfIllumTint1": [0.72, 0.88, 0.42, 1.0],
+                "g_vDetailColorTint1": [1.0, 0.97, 0.90, 0.0],
+                "g_vSelfIllumTint1": [0.70, 0.60, 0.46, 1.0],  # warm, so the path stays easy to see without going green
             },
             scalar_overrides={
                 "g_flSelfIllumScale1": 0.22,
@@ -396,21 +342,44 @@ def build_skill_2() -> None:
         ),
     )
 
-    # Also redirect ice_path_icicle.vmat_c (under-path spikes/branches) to our bark & leaves texture!
-    ic_b = open(os.path.join(RAW_DIR, r"models/abilities/materials/ice_path_icicle.vmat_c"), "rb").read()
-    save_raw_or_build(
-        r"models/abilities/materials/ice_path_icicle.vmat_c",
-        kv3_tool.edit_vmat(
-            ic_b,
-            texture_swaps={"models/abilities/materials/ice_path_color_png_8a9655eb.vtex": "models/abilities/materials/ice_path_color_png_5abfa2f6.vtex"},
-            vector_overrides={
-                "g_vCloakColorTint1": [0.75, 0.88, 0.52, 0.0],
-                "g_vColorTint1": [0.85, 0.92, 0.65, 1.0],
-                "g_vSelfIllumTint1": [0.55, 0.78, 0.32, 0.0],
-            },
-        ),
-    )
+    # The icicle material (used under the path): the same bark on a texture of its own, instead of the ice. Its
+    # alpha is the vanilla one when the decompiled texture is there (the material is alpha-tested), else solid.
+    icicle_rel = r"models/abilities/materials/ice_path_icicle.vmat_c"
+    icicle_src = os.path.join(RAW_DIR, icicle_rel.replace("/", os.sep))
+    if os.path.isfile(icicle_src):
+        under_rel = "models/abilities/materials/kelvin_branch_under_color.vtex"
+        alpha = np.full(tile.shape[:2], 255, dtype=np.uint8)
+        van_png = os.path.join(DEC_DIR, r"models/abilities/materials/ice_path_color_png_8a9655eb.png".replace("/", os.sep))
+        if os.path.isfile(van_png):
+            va = np.asarray(Image.open(van_png).convert("RGBA"))[..., 3]
+            alpha = cv2.resize(va, (tile.shape[1], tile.shape[0]), interpolation=cv2.INTER_LINEAR)
+            print("  casca de baixo: alfa original dos pingentes mantido")
+        vtex_packer.pack_vtex_file(
+            os.path.join(RAW_DIR, r"models/abilities/materials/ice_path_color_png_5abfa2f6.vtex_c"),
+            Image.fromarray(np.dstack([tile, alpha]), mode="RGBA"),
+            os.path.join(BUILD_DIR, under_rel.replace("/", os.sep) + "_c"),
+            srgb=True,
+        )
+        save_raw_or_build(
+            icicle_rel,
+            kv3_tool.edit_vmat(
+                open(icicle_src, "rb").read(),
+                texture_swaps={
+                    "models/abilities/materials/ice_path_color_png_8a9655eb.vtex": under_rel,
+                    "models/abilities/materials/ice_path_color_png_5abfa2f6.vtex": under_rel,
+                },
+                vector_overrides={
+                    "g_vCloakColorTint1": [0.92, 0.86, 0.74, 0.0],
+                    "g_vColorTint1": [0.96, 0.92, 0.86, 1.0],
+                    "g_vSelfIllumTint1": [0.70, 0.60, 0.46, 0.0],
+                },
+                scalar_overrides={"g_flCloakIntensity1": 0.0},  # solid bark, not refracting ice
+            ),
+        )
+    else:
+        print("  [WARN] ice_path_icicle.vmat_c nao encontrado: a parte de baixo do caminho fica como no jogo")
 
+    # The decals on and under the path: warm bark and shade tones instead of green
     for rel_p in [
         r"materials/particle/abilities/kelvin_ice_path_ground_projected.vmat_c",
         r"materials/particle/abilities/kelvin_ice_path_thinker_projected.vmat_c",
@@ -418,48 +387,41 @@ def build_skill_2() -> None:
         pb = open(os.path.join(RAW_DIR, rel_p.replace("/", os.sep)), "rb").read()
         save_raw_or_build(
             rel_p,
-            kv3_tool.edit_vmat(pb, vector_overrides={"g_vColorTint": [0.38, 0.68, 0.24, 0.0], "TextureColor": [0.46, 0.72, 0.28, 0.0]}),
+            kv3_tool.edit_vmat(pb, vector_overrides={"g_vColorTint": [0.60, 0.50, 0.38, 0.0], "TextureColor": [0.60, 0.50, 0.38, 0.0]}),
         )
+
+    # The mangoes hanging under the path (particle_tweaks points kelvin_ice_path_thinker_icicle at this model):
+    # a copy of the bomb model's file with a new mesh and name, on the grenade's material (built by Skill 1)
+    out_rel = mango_hanging.MODEL + "_c"
+    out_p = os.path.join(BUILD_DIR, out_rel.replace("/", os.sep))
+    os.makedirs(os.path.dirname(out_p), exist_ok=True)
+    info = mango_hanging.write_model(os.path.join(RAW_DIR, r"models/abilities/kelvin_fx_bomb_model.vmdl_c"), out_p)
+    chk_glb = os.path.join(TEX_DIR, "kelvin_hanging_mango_check.glb")
+    chk = subprocess.run([S2V_CLI, "-i", out_p, "-o", chk_glb, "--gltf_export_format", "glb"], capture_output=True, text=True)
+    if chk.returncode != 0 or not os.path.isfile(chk_glb):
+        raise RuntimeError(f"Hanging mango model failed S2V check: {chk.stderr}")
+    print(f"  mangas penduradas: {info['vertices']} vertices, {info['triangles']} triangulos ... OK!")
 
 
 def build_skill_3() -> None:
-    print("=== Building Skill 3: Raio de Mangas Podres com Fungos ===")
-    # Rotate 90 degrees so the fungal beam runs VERTICALLY along Y (matching Source 2 C_OP_RenderRopes UV scrolling)
-    f_raw = Image.open(FUNGAL_JPG).convert("RGB").resize((512, 512), Image.Resampling.LANCZOS)
-    f_rot = np.asarray(f_raw.rotate(-90, expand=False), dtype=np.float32)
-
-    # Make vertically tileable along Y
-    half = 256
-    f_shift = np.roll(f_rot, half, axis=0)
-    y_norm = np.abs(np.linspace(-1.0, 1.0, 512, dtype=np.float32))[:, None, None]
-    y_blend = np.clip((y_norm - 0.72) / 0.28, 0.0, 1.0)
-    f_tile = f_rot * (1.0 - y_blend) + f_shift * y_blend
-
-    # Derive alpha from luminance + apply smooth horizontal fade to alpha=0 on left & right borders
-    f_max = f_tile.max(axis=-1)
-    f_alpha = np.clip((f_max - 12.0) / 95.0, 0.0, 1.0)
-    x_norm = np.abs(np.linspace(-1.0, 1.0, 512, dtype=np.float32))[None, :]
-    x_fade = np.clip(1.0 - np.maximum(0.0, x_norm - 0.68) / 0.30, 0.0, 1.0)
-    f_alpha = f_alpha * x_fade
-    f_boost = np.where(f_alpha[..., None] > 0.05, np.clip(f_tile / np.maximum(f_alpha[..., None], 0.38), 0, 255), f_tile)
-    f_rgba = np.dstack([f_boost.astype(np.uint8), (f_alpha * 255.0).astype(np.uint8)])
-    Image.fromarray(f_rgba, mode="RGBA").save(os.path.join(TEX_DIR, "skill3_rotten_mango_beam.png"))
-
+    print("=== Building Skill 3: Jato de Suco de Manga Passada (mangas surfando, pof de mofo, mosquinhas) ===")
+    # All Skill 3 particle textures are 512x512 BC7 with mips, packed from the same vanilla template.
+    # The particle edits that use them run in recolor_all_particles (particle_tweaks.py).
     tpl_512 = os.path.join(RAW_DIR, r"materials/particle/ice_surface_color_psd_a64f473d.vtex_c")
-    vtex_packer.pack_vtex_file(
-        tpl_512,
-        Image.fromarray(f_rgba, mode="RGBA"),
-        os.path.join(BUILD_DIR, r"materials/particle/abilities/kelvin/rotten_mango_beam.vtex_c"),
-        srgb=True,
-    )
+    arts = {}
+    for name, paint in mango_beam_art.TEXTURES.items():
+        arts[name] = paint()
+        img = mango_beam_art.to_image(arts[name])
+        img.save(os.path.join(TEX_DIR, f"skill3_{name}.png"))
+        vtex_packer.pack_vtex_file(
+            tpl_512, img, os.path.join(BUILD_DIR, rf"materials/particle/abilities/kelvin/{name}.vtex_c"), srgb=True
+        )
 
-    # Keep unrotated horizontal fungal splash for beam shield surface
-    sh_rgb = np.asarray(f_raw, dtype=np.float32)
-    sh_a = np.clip((sh_rgb.max(axis=-1) - 12.0) / 95.0, 0.0, 1.0)
-    sh_rgba = np.dstack([sh_rgb.astype(np.uint8), (sh_a * 255.0).astype(np.uint8)])
+    # Beam shield surface: the same juice ribbons, running across instead of along
+    shield = np.ascontiguousarray(np.rot90(arts["rotten_mango_beam"]))
     vtex_packer.pack_vtex_file(
         os.path.join(RAW_DIR, r"models/abilities/materials/kelvin_ice_beam_shield_trans_psd_279d3e46.vtex_c"),
-        Image.fromarray(sh_rgba, mode="RGBA"),
+        mango_beam_art.to_image(shield),
         os.path.join(BUILD_DIR, r"models/abilities/materials/kelvin_ice_beam_shield_trans_psd_279d3e46.vtex_c"),
         srgb=True,
     )
@@ -469,10 +431,10 @@ def build_skill_3() -> None:
         kv3_tool.edit_vmat(
             bs_b,
             vector_overrides={
-                "TextureColor1": [0.68, 0.58, 0.16, 0.0],
-                "g_vDetailColorTint1": [0.62, 0.85, 0.30, 0.0],
-                "g_vHighlightTint1": [0.46, 0.78, 0.22, 0.0],
-                "g_vSelfIllumTint1": [0.78, 0.88, 0.28, 0.0],
+                "TextureColor1": [0.96, 0.66, 0.20, 0.0],
+                "g_vDetailColorTint1": [0.98, 0.80, 0.40, 0.0],
+                "g_vHighlightTint1": [1.0, 0.86, 0.50, 0.0],
+                "g_vSelfIllumTint1": [1.0, 0.72, 0.28, 0.0],
             },
         ),
     )
@@ -698,8 +660,120 @@ def _bake_giant_mango_dome(size: int = 2048) -> tuple[np.ndarray, Image.Image]:
     return dome_rgba, nrm_img
 
 
+def _vmat_info(vmat_bytes: bytes) -> tuple[str, dict[str, str], dict[str, int]]:
+    """(material name, {texture parameter: path}, {int parameter: value}) of a compiled material."""
+    _h, _r, blocks = kv3_tool.parse_resource(vmat_bytes)
+    for bt, bd in blocks:
+        if bt == "DATA":
+            _fg, _v, _cm, root = kv3_tool.decode_kv3(bd)
+            r = root.value
+            tex = {e.value["m_name"].value: e.value["m_pValue"].value for e in r.get("m_textureParams", kv3_tool.KVValue("array", [])).value
+                   if e.vtype == "object" and "m_name" in e.value and "m_pValue" in e.value}
+            ints = {e.value["m_name"].value: e.value["m_nValue"].value for e in r.get("m_intParams", kv3_tool.KVValue("array", [])).value
+                    if e.vtype == "object" and "m_name" in e.value and "m_nValue" in e.value}
+            return r["m_materialName"].value if "m_materialName" in r else "", tex, ints
+    return "", {}, {}
+
+
+def _build_dome_inside() -> bool:
+    """The ult's double shell (mango_dome.py): the arena texture, the inner shell's material and the new model.
+
+    Returns False, after a warning, when something it needs is missing or fails a check: the ult then keeps its one
+    shell, drawn on both sides, as before."""
+    rel = lambda path: os.path.join(BUILD_DIR, path.replace("/", os.sep) + "_c")
+    glb = os.path.join(DEC_DIR, r"models/particle/aligned_sphere_fx_model.glb")
+    bomb_raw = os.path.join(RAW_DIR, r"models/abilities/kelvin_fx_bomb_model.vmdl_c")
+    shield_raw = os.path.join(RAW_DIR, r"models/abilities/materials/kelvin_ice_beam_shield.vmat_c")
+    color_tpl = os.path.join(RAW_DIR, r"models/abilities/materials/ice_dome_color_psd_3a38e562.vtex_c")
+    small_tpl = os.path.join(RAW_DIR, r"models/abilities/materials/kelvin_ice_beam_shield_trans_psd_279d3e46.vtex_c")
+    missing = [os.path.relpath(f, BASE_DIR) for f in (glb, bomb_raw, shield_raw, color_tpl, small_tpl) if not os.path.exists(f)]
+    if missing:
+        print(f"  [WARN] ult por dentro: falta {', '.join(missing)}; a ult fica com a casca de sempre")
+        return False
+    outputs = [rel(mango_dome.MODEL), rel(mango_dome.INNER_MATERIAL), rel(mango_dome.INNER_COLOR),
+               rel(mango_dome.INNER_GLOW_MASK), rel(mango_dome.INNER_METAL)]
+    try:
+        # 1. The arena of mango trees (mango_arena_art.py) in the inner shell's texture layout; alpha = opacity
+        arena = mango_arena_art.canvas_to_texture(mango_arena_art.paint_arena(), 2048)
+        Image.fromarray(arena, mode="RGBA").save(os.path.join(TEX_DIR, "skill4_dome_inner_arena.png"))
+        for path in outputs:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+        vtex_packer.pack_vtex_file(color_tpl, Image.fromarray(arena, mode="RGBA"), rel(mango_dome.INNER_COLOR), srgb=True)
+        vtex_packer.pack_vtex_file(small_tpl, Image.new("RGBA", (512, 512), (255, 255, 255, 255)), rel(mango_dome.INNER_GLOW_MASK), srgb=False)
+        vtex_packer.pack_vtex_file(small_tpl, Image.new("RGBA", (512, 512), (0, 0, 0, 255)), rel(mango_dome.INNER_METAL), srgb=False)
+
+        # 2. Its material: a copy of the beam shield's (pbr, translucent, self-illuminated, one-sided) with the arena,
+        # an even glow, no metal, no detail layer, no rim highlight and nothing scrolling
+        sb = open(shield_raw, "rb").read()
+        shield_name, tex, ints = _vmat_info(sb)
+        if ints.get("F_TRANSLUCENT") != 1 or ints.get("F_SELF_ILLUM") != 1 or "g_tColor" not in tex:
+            raise RuntimeError("o material do escudo da skill 3 mudou (precisa ser translucido e com brilho proprio)")
+        swaps = {tex["g_tColor"]: mango_dome.INNER_COLOR, shield_name: mango_dome.INNER_MATERIAL}
+        if "g_tSelfIllumMask" in tex:
+            swaps[tex["g_tSelfIllumMask"]] = mango_dome.INNER_GLOW_MASK
+        if "g_tMetalness" in tex:
+            swaps[tex["g_tMetalness"]] = mango_dome.INNER_METAL
+        zero, one = [0.0, 0.0, 0.0, 0.0], [1.0, 1.0, 0.0, 0.0]
+        inner = kv3_tool.edit_vmat(
+            sb,
+            texture_swaps=swaps,
+            vector_overrides={
+                "g_vColorTint1": [1.0, 1.0, 1.0, 0.0], "TextureColor1": [1.0, 1.0, 1.0, 0.0],
+                "g_vSelfIllumTint1": [1.0, 1.0, 1.0, 0.0], "g_vDetailColorTint1": [1.0, 1.0, 1.0, 0.0],
+                "g_vHighlightTint1": zero, "TextureMetalness1": zero,
+                "g_vAlbedoScrollSpeed1": zero, "g_vNormalAndRoughnessScrollSpeed1": zero, "g_vSelfIllumScrollSpeed1": zero,
+                "g_vAlbedoTexcoordScale1": one, "g_vAlbedoTexcoordOffset1": zero,
+                "g_vNormalTexcoordScale1": one, "g_vNormalTexcoordOffset1": zero,
+                "g_vSelfIllumTexcoordScale1": one, "g_vSelfIllumTexcoordOffset1": zero,
+            },
+            scalar_overrides={
+                "g_flOpacityScale1": 1.0, "g_flSelfIllumScale1": mango_dome.INNER_GLOW, "g_flSelfIllumAlbedoFactor1": 1.0,
+                "g_flDetailBlendFactor1": 0.0, "g_flHighlightCoverage1": 0.0, "g_flHighlightTintBrightness1": 0.0,
+                "g_flAlbedoTexcoordRotation1": 0.0, "g_flNormalTexcoordRotation1": 0.0, "g_flSelfIllumTexcoordRotation1": 0.0,
+            },
+        )
+        name, new_tex, _ints = _vmat_info(inner)
+        if name != mango_dome.INNER_MATERIAL or new_tex.get("g_tColor") != mango_dome.INNER_COLOR:
+            raise RuntimeError("a copia do material nao ficou com o nome e a textura novos")
+        with open(rel(mango_dome.INNER_MATERIAL), "wb") as f:
+            f.write(inner)
+
+        # 3. The model: the vanilla sphere (outer shell, ice_dome.vmat) plus the inner shell turned inside out
+        rep = mango_dome.write_model(bomb_raw, rel(mango_dome.MODEL), glb)
+        chk_glb = os.path.join(TEX_DIR, "kelvin_mango_dome_check.glb")
+        chk = subprocess.run([S2V_CLI, "-i", rel(mango_dome.MODEL), "-o", chk_glb, "--gltf_export_format", "glb"],
+                             capture_output=True, text=True)
+        if chk.returncode != 0 or len(preview_3d.load_glb(chk_glb)) != 2:
+            raise RuntimeError(f"o modelo novo nao passou no Source2Viewer: {chk.stderr[-400:]}")
+        print(f"  ult por dentro: arena de mangueiras na casca de dentro ({rep['inner_triangles']} triangulos) + casca "
+              f"de fora de sempre ({rep['outer_triangles']} triangulos, raio {rep['radius']:.1f}) ... OK!")
+        return True
+    except Exception as e:  # keep the ult as it was rather than half a double shell
+        for path in outputs:
+            if os.path.exists(path):
+                os.remove(path)
+        print(f"  [WARN] ult por dentro nao montada ({e}); a ult fica com a casca de sempre")
+        return False
+
+
+def _golden_ring(alpha: np.ndarray) -> np.ndarray:
+    """The ult's ground ring: golden juice, a lighter yellow inside fading to orange at the rim, on the vanilla ring's
+    alpha (its shape). Returns RGB uint8."""
+    h, w = alpha.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    r = np.hypot((xx + 0.5) / w * 2 - 1, (yy + 0.5) / h * 2 - 1)
+    t = np.clip((r - 0.62) / 0.38, 0, 1)
+    t = t * t * (3 - 2 * t)
+    rng = np.random.default_rng(12)
+    noise = cv2.GaussianBlur(rng.random((h, w)).astype(np.float32), (0, 0), max(h, w) / 160.0)
+    noise = (noise - noise.min()) / max(float(noise.max() - noise.min()), 1e-6)
+    inner, rim = np.array([255.0, 222.0, 120.0]), np.array([250.0, 160.0, 46.0])
+    rgb = (inner * (1 - t[..., None]) + rim * t[..., None]) * (0.9 + 0.2 * noise[..., None])
+    return np.clip(rgb, 0, 255).astype(np.uint8)
+
+
 def build_skill_4() -> None:
-    print("=== Building Skill 4: Manga Gigante (Ult) ===")
+    print("=== Building Skill 4: Manga Gigante (Ult) - por fora a manga, por dentro uma arena de mangueiras ===")
     dome_rgba, nrm = _bake_giant_mango_dome(2048)
     Image.fromarray(dome_rgba, mode="RGBA").save(os.path.join(TEX_DIR, "skill4_ice_dome_color.png"))
 
@@ -715,6 +789,12 @@ def build_skill_4() -> None:
         os.path.join(BUILD_DIR, r"models/abilities/materials/ice_dome_normal_psd_99c23476.vtex_c"),
         srgb=False,
     )
+
+    # Inside: the double shell. When it is built the mango skin (the outer shell) draws front faces only, and the
+    # particle system draws the new model with its own materials (particle_tweaks.dome_model).
+    double = _build_dome_inside()
+    particle_tweaks.DOME_MODEL = mango_dome.MODEL if double else None
+    one_sided = {"F_RENDER_BACKFACES": 0} if double else {}
     id_b = open(os.path.join(RAW_DIR, r"models/abilities/materials/ice_dome.vmat_c"), "rb").read()
     save_raw_or_build(
         r"models/abilities/materials/ice_dome.vmat_c",
@@ -732,32 +812,32 @@ def build_skill_4() -> None:
                 "g_flSelfIllumScale1": 0.65,
                 "g_flSelfIllumAlbedoFactor1": 1.0,
             },
+            int_overrides=one_sided,
+            searchable_overrides={**one_sided, "renderbackfaces": 0, "AllowBackfaceCulling": 1} if double else None,
         ),
     )
 
-    # Projected ground ring under the Giant Mango dome: vibrant golden-orange mango juice & speckled rind ring
-    raw_splash = np.asarray(Image.open(SPLASH_JPG).convert("RGB"))
-    ring_tile = make_seamless(raw_splash, 1024).astype(np.float32)
-    ring_tile = np.clip(ring_tile * 1.18 + np.array([24.0, 10.0, -6.0]), 0, 255).astype(np.uint8)
+    # The ground ring under the dome: golden juice in the vanilla ring's shape (it used to be a brown juice tile)
     for rel_proj, is_nrm in [
         (r"materials/particle/projected/kelvin_ice_dome_projected_psd_b5785889.vtex_c", False),
         (r"materials/particle/projected/kelvin_ice_dome_projected_psd_d86c1818.vtex_c", True),
     ]:
         png_name = os.path.basename(rel_proj).replace(".vtex_c", ".png")
-        orig_p = np.asarray(Image.open(os.path.join(DEC_DIR, "materials", "particle", "projected", png_name)).convert("RGBA"))
-        orig_a = orig_p[..., 3]
+        orig_a = np.asarray(Image.open(os.path.join(DEC_DIR, "materials", "particle", "projected", png_name)).convert("RGBA"))[..., 3]
+        ring = _golden_ring(orig_a)
         if not is_nrm:
-            out_proj = np.dstack([ring_tile, orig_a])
+            out_proj = np.dstack([ring, (orig_a.astype(np.float32) * 0.85).astype(np.uint8)])
+            Image.fromarray(out_proj, mode="RGBA").save(os.path.join(TEX_DIR, "skill4_ground_ring.png"))
             vtex_packer.pack_vtex_file(os.path.join(RAW_DIR, rel_proj.replace("/", os.sep)), Image.fromarray(out_proj, mode="RGBA"), os.path.join(BUILD_DIR, rel_proj.replace("/", os.sep)), srgb=True)
         else:
-            n1k = np.asarray(height_to_normal_roughness(ring_tile, roughness_val=150, strength=2.2)).copy()
+            n1k = np.asarray(height_to_normal_roughness(ring, roughness_val=150, strength=1.2)).copy()
             n1k[..., 3] = orig_a
             vtex_packer.pack_vtex_file(os.path.join(RAW_DIR, rel_proj.replace("/", os.sep)), Image.fromarray(n1k, mode="RGBA"), os.path.join(BUILD_DIR, rel_proj.replace("/", os.sep)), srgb=False)
 
     dp_b = open(os.path.join(RAW_DIR, r"materials/particle/projected/kelvin_ice_dome_projected.vmat_c"), "rb").read()
     save_raw_or_build(
         r"materials/particle/projected/kelvin_ice_dome_projected.vmat_c",
-        kv3_tool.edit_vmat(dp_b, vector_overrides={"g_vColorTint": [1.0, 0.78, 0.28, 0.0]}),
+        kv3_tool.edit_vmat(dp_b, vector_overrides={"g_vColorTint": [1.0, 1.0, 1.0, 0.0]}),  # the art has its colours
     )
 
 
@@ -846,10 +926,10 @@ def recolor_all_particles() -> None:
         out_data = kv3_tool.recolor_vpcf(data, fn, ref_swaps=swaps)
 
         # Keep Giant Mango dome model crisp & bright warm orange, and enrich swirling fruit/pollen particles
+        # (the drops on the shell, _frost, get their final numbers in particle_tweaks)
         if name in (
             "kelvin_ice_dome_particle_model.vpcf_c",
             "kelvin_ice_dome_particle_sparkle.vpcf_c",
-            "kelvin_ice_dome_particle_frost.vpcf_c",
             "kelvin_ice_dome_particle_edge.vpcf_c",
         ):
             hdr_ver, res_ver, blocks = kv3_tool.parse_resource(out_data)
@@ -876,14 +956,6 @@ def recolor_all_particles() -> None:
                                         er["m_flLiteralValue"] = kv3_tool.KVValue(er["m_flLiteralValue"].vtype, 24.0, er["m_flLiteralValue"].flag)
                             # Golden-mango firefly/pollen sparkles!
                             kv3_tool._recolor_kv3_recursive(root, lambda r, g, b: (1.0, 0.82, 0.16))
-                        elif name == "kelvin_ice_dome_particle_frost.vpcf_c":
-                            if "m_nMaxParticles" in root.value:
-                                root.value["m_nMaxParticles"] = kv3_tool.KVValue(root.value["m_nMaxParticles"].vtype, 40, root.value["m_nMaxParticles"].flag)
-                            for em in root.value.get("m_Emitters", kv3_tool.KVValue("array", [])).value:
-                                if em.vtype == "object" and "m_nParticlesToEmit" in em.value and em.value["m_nParticlesToEmit"].vtype == "object":
-                                    pe = em.value["m_nParticlesToEmit"].value
-                                    if "m_flLiteralValue" in pe:
-                                        pe["m_flLiteralValue"] = kv3_tool.KVValue(pe["m_flLiteralValue"].vtype, 40.0, pe["m_flLiteralValue"].flag)
                         elif name == "kelvin_ice_dome_particle_edge.vpcf_c":
                             if "m_nMaxParticles" in root.value:
                                 root.value["m_nMaxParticles"] = kv3_tool.KVValue(root.value["m_nMaxParticles"].vtype, 32, root.value["m_nMaxParticles"].flag)
@@ -897,8 +969,13 @@ def recolor_all_particles() -> None:
                     new_blocks.append((bt, bd))
             out_data = kv3_tool.build_resource(hdr_ver, res_ver, new_blocks)
 
+        # Per-file edits (final values) and particle systems copied from this one, e.g. the Skill 3 surfing mangoes
+        out_data, extra_files = particle_tweaks.apply(name, out_data)
         save_raw_or_build(rel, out_data)
         count += 1
+        for extra_rel, extra_data in extra_files:
+            save_raw_or_build(extra_rel, extra_data)
+            count += 1
     print(f"Recolored & packed {count} particle systems!")
 
 

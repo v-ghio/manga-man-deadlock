@@ -1,5 +1,5 @@
 """Per-file edits for compiled particle systems (.vpcf_c), run by build_abilities.recolor_all_particles right after
-its palette pass (so these values are final), plus particle systems made by copying and editing another one.
+its palette pass (so these values are final).
 
 Skill 1 (the grenade) bursts into mango juice (the art is in mango_burst_art.py):
   * explode_flek(_v2) / _snow_bits_v2: juice drops (mango_juice_drop) instead of ice flakes and snow, falling.
@@ -8,6 +8,9 @@ Skill 1 (the grenade) bursts into mango juice (the art is in mango_burst_art.py)
   * explode_ground_proj: the puddle (now the whole area) is stronger and splashes out in the first moment.
   * Smokes and streaks turn orange instead of olive; the projectile's trail is thinner and its mist becomes drops
     falling off the mango (also while aiming).
+  * A slowed enemy (grenade, beam or ult) gets a strong mango-juice coat (status_fx_kelvin_freeze: the colour warp
+    at full strength, the ice crackle softer; the LUT itself is made in build_abilities), juice dripping off him
+    (slow_ice) and a light orange haze (slow_smoke), instead of a coat that barely showed and tiny glints.
 
 Skill 2 (the ice path) becomes a "galho carregado", the top of a loaded mango branch (the art is in
 mango_branch_art.py, the hanging mangoes in mango_hanging.py):
@@ -23,8 +26,6 @@ mango_branch_art.py, the hanging mangoes in mango_hanging.py):
 Skill 3 (the beam) becomes a twisted jet of overripe mango juice:
   * kelvin_ice_beam_fat / _core: the juice art reads (stretched half as much, no darkening, the core is a warm glow
     instead of a laser), with an olive haze around it.
-  * kelvin_ice_beam_mangos (new, copied from kelvin_ice_beam_rings): whole overripe mangoes with the 7K sticker,
-    facing the camera and spinning, ride the beam from the hand to the target in 0.75 s, 5 per second.
   * kelvin_ice_beam_impact / _impact_ray: a mould "pof" (normal blending, no glow) with an orange glow and short juice
     splashes at the hit point.
   * ice_beam_dmg_frosty: cartoon fruit flies land on the enemy instead of ice bits, and fade out at the end.
@@ -51,7 +52,6 @@ import kv3_tool as K
 
 KELVIN = "particles/abilities/kelvin/"
 TEX = "materials/particle/abilities/kelvin/"
-MANGOS_VPCF = KELVIN + "kelvin_ice_beam_mangos.vpcf"
 
 
 def warn(msg: str) -> None:
@@ -99,12 +99,6 @@ class Vpcf:
                 out.append((rid_of(new), new) if new else (rid, path))
             self.refs = dedupe(out)
         K._replace_strings_recursive(self.root, swaps)
-
-    def add_ref(self, path: str) -> None:
-        refs = self.refs or []
-        if all(p.lower() != path.lower() for _, p in refs):
-            refs.append((rid_of(path), path))
-        self.refs = sorted(refs, key=lambda r: r[1].lower())
 
     # -- tree access
     def section(self, key: str) -> list[K.KVValue]:
@@ -307,7 +301,6 @@ def new_object(**kv) -> K.KVValue:
 
 # ---- Skill 3 ---------------------------------------------------------------------------------------------
 JUICE_BEAM = TEX + "rotten_mango_beam.vtex"
-SURFER = TEX + "rotten_mango_surfer.vtex"
 FRUIT_FLY = TEX + "rotten_mango_fruit_fly.vtex"
 JUICE_STREAK = TEX + "rotten_mango_juice_streak.vtex"
 
@@ -416,58 +409,7 @@ def beam_dmg_frosty(v: Vpcf) -> None:
             set_str(o, "m_nOpEndCapState", "PARTICLE_ENDCAP_ENDCAP_OFF")
 
 
-def beam_parent(v: Vpcf) -> None:
-    """Hang the surfing mangoes on the beam: one more child and its reference."""
-    kids = v.root.value.get("m_Children")
-    if kids is None or kids.vtype != "array" or not kids.value:
-        warn(f"{v.name}: no m_Children, the mangoes will not show")
-        return
-    if any(_str(c.value.get("m_ChildRef")).lower() == MANGOS_VPCF for c in kids.value if c.vtype == "object"):
-        return
-    entry = copy.deepcopy(kids.value[-1])
-    for k in list(entry.value):
-        if k != "m_ChildRef":
-            del entry.value[k]  # no delay / end cap / group flags copied from the last child
-    ref = entry.value["m_ChildRef"]
-    entry.value["m_ChildRef"] = K.KVValue(ref.vtype, MANGOS_VPCF, ref.flag)
-    kids.value.append(entry)
-    v.add_ref(MANGOS_VPCF)
-
-
-def mangos_from_rings(rings: Vpcf) -> Vpcf:
-    """kelvin_ice_beam_mangos: the rings' path, timing and spin, drawn as camera-facing whole mangoes."""
-    v = copy.deepcopy(rings)
-    v.name = "kelvin_ice_beam_mangos"
-    v.swap_refs({"materials/particle/particle_ring_wave.vtex": SURFER})
-    root = v.root.value
-    set_colour(root, "m_ConstantColor", (255, 255, 255))
-    for em in v.items("m_Emitters", "C_OP_ContinuousEmitter"):
-        set_float(em, "m_flEmitRate", 5.0)  # 3 to 5 a second, or it turns into a mango rain
-    set_literal(v.init_float(1), 0.85)  # lifetime: gone just after reaching the target (travel time 0.75 s)
-    set_random(v.init_float(3), 15.0, 19.0)
-    set_random(v.init_float(7), 1.0, 1.0)  # solid, the rings were 40-50%
-    for o in v.items("m_Operators", "C_OP_InterpolateRadius"):
-        set_float(o, "m_flStartScale", 0.45)
-        set_float(o, "m_flEndTime", 0.35)  # full size by a third of the way
-    for o in v.items("m_Operators", "C_OP_ColorInterpolate"):
-        set_colour(o, "m_ColorFade", (255, 255, 255))  # do not darken
-    for o in v.items("m_Operators", "C_OP_DistanceToTransform"):
-        set_float(o, "m_flInputMin", 30.0)  # fade only in the last ~4 m before the target
-        set_float(o, "m_flInputMax", 150.0)
-    ops = root.get("m_Operators")
-    if ops is not None and ops.vtype == "array" and not v.items("m_Operators", "C_OP_Decay"):
-        ops.value.insert(0, new_object(_class="C_OP_Decay"))
-    rend = v.renderer_with_texture("rotten_mango_surfer")
-    if rend is not None:
-        delete(rend, "m_nOutputBlendMode")  # default: normal alpha blending
-        delete(rend, "m_nOrientationType")  # default: facing the camera
-        set_float(rend, "m_flAddSelfAmount", 0.0)
-        set_float(rend, "m_flOverbrightFactor", 1.0)
-    return v
-
-
 SKILL3 = {
-    "kelvin_ice_beam.vpcf_c": beam_parent,
     "kelvin_ice_beam_fat.vpcf_c": beam_fat,
     "kelvin_ice_beam_core.vpcf_c": beam_core,
     "kelvin_ice_beam_light.vpcf_c": beam_light,
@@ -701,7 +643,44 @@ def grenade_preview_mist(v: Vpcf) -> None:
         set_float(em, "m_flEmitRate", 5.0)
 
 
+def grenade_status(v: Vpcf) -> None:
+    """status_fx_kelvin_freeze, the coat on a slowed enemy (the grenade's, the beam's and the ult's slows): the juice
+    colour warp at full strength (0.75 -> 1) and the ice crackle under it softer (normal 1 -> 0.6)."""
+    sfx = v.items("m_Initializers", "C_INIT_StatusEffectCitadel")
+    if not sfx:
+        warn(f"{v.name}: no C_INIT_StatusEffectCitadel, the coat stays as it was")
+    for o in sfx:
+        set_float(o, "m_flSFXColorWarpAmount", 1.0)
+        set_float(o, "m_flSFXNormalAmount", 0.6)
+
+
+def grenade_slow_drips(v: Vpcf) -> None:
+    """slow_ice: juice dripping off the slowed enemy instead of tiny glints: 18 a second instead of 8, about three
+    times bigger, opaque, falling, and they keep their size (the glints shrank to 20%)."""
+    v.swap_refs({"materials/particles/environment/snow_1.vtex": DROP})
+    juice_drops(v, alpha=(0.9, 1.0), radius=(2.6, 4.2), life=(0.5, 0.8))
+    for em in v.items("m_Emitters", "C_OP_ContinuousEmitter"):
+        set_float(em, "m_flEmitRate", 18.0)
+    set_int(v.root.value, "m_nMaxParticles", 24)
+    set_vec_literal(v.first("m_Operators", "C_OP_BasicMovement"), "m_Gravity", (0.0, 0.0, -350.0))
+    for o in v.items("m_Operators", "C_OP_InterpolateRadius"):
+        set_float(o, "m_flEndScale", 0.8)
+
+
+def grenade_slow_smoke(v: Vpcf) -> None:
+    """slow_smoke: the faint yellow glow around the slowed enemy becomes a light orange juice haze, a little stronger
+    (20-30% -> 30-42%) and less glowing."""
+    _random_colour(v, (255, 170, 64), (246, 146, 40))
+    set_random(v.init_float(7), 0.30, 0.42)
+    rend = v.first("m_Renderers", "C_OP_RenderSprites")
+    set_float(rend, "m_flAddSelfAmount", 0.5)
+    set_float(rend, "m_flOverbrightFactor", 1.4)
+
+
 SKILL1 = {
+    "status_fx_kelvin_freeze.vpcf_c": grenade_status,
+    "kelvin_ice_grenade_slow_ice.vpcf_c": grenade_slow_drips,
+    "kelvin_ice_grenade_slow_smoke.vpcf_c": grenade_slow_smoke,
     "kelvin_ice_grenade_explode_flek_v2.vpcf_c": grenade_flek,
     "kelvin_ice_grenade_explode_flek.vpcf_c": grenade_flek,
     "kelvin_ice_grenade_explode_snow_bits_v2.vpcf_c": grenade_snow_bits,
@@ -967,10 +946,10 @@ def path_leaf_burst(v: Vpcf) -> None:
 
 
 def ground_leaf_litter(v: Vpcf) -> None:
-    """ground_thinker_frost: leaves lying on the ground under the path instead of frost (6 instead of 4, smaller),
-    without the snowflake normal map and the noise layer."""
+    """ground_thinker_frost: leaves lying on the ground under the path instead of frost (3 instead of 4, smaller, so
+    the floor stain shows), without the snowflake normal map and the noise layer."""
     v.swap_refs({TWIG: LEAF, "materials/particle/snowflake/snowflake_color.vtex": LEAF})
-    set_emit_count(v, 6)
+    set_emit_count(v, 3)
     for o in v.items("m_Initializers", "C_INIT_InitFloat"):
         p = o.get("m_InputValue")
         if _num(o.get("m_nOutputField"), 3) == 3 and _str(o.get("m_nSetMethod")) == "PARTICLE_SET_SCALE_INITIAL_VALUE" \
@@ -1115,15 +1094,12 @@ SKILL4 = {
 EDITS = {**SKILL1, **SKILL2, **SKILL3, **SKILL4}
 
 
-def apply(name: str, data: bytes) -> tuple[bytes, list[tuple[str, bytes]]]:
-    """Edit one recoloured particle system. Returns its new bytes and any extra files [(path, bytes)] made from it."""
+def apply(name: str, data: bytes) -> bytes:
+    """Edit one recoloured particle system and return its new bytes."""
     name = name.lower()
-    extra: list[tuple[str, bytes]] = []
     fn = EDITS.get(name)
     if fn is None:
-        return data, extra
+        return data
     v = Vpcf(data, name)
-    if name == "kelvin_ice_beam_rings.vpcf_c":
-        extra.append((MANGOS_VPCF + "_c", mangos_from_rings(v).to_bytes()))
     fn(v)
-    return v.to_bytes(), extra
+    return v.to_bytes()

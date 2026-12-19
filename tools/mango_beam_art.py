@@ -1,7 +1,6 @@
-"""Procedural art for Skill 3 (the beam): a twisted jet of overripe ("passada") mango juice, whole overripe mangoes
-with the 7K sticker that surf the beam, a mould "pof" at the hit point, short juice splashes and cartoon fruit flies
-that land on the enemy. Everything is drawn here with numpy / PIL / cv2, except the 7K sticker, which is the same
-assets/mango_pack_sticker_7k.png the mango backpack uses.
+"""Procedural art for Skill 3 (the beam): a twisted jet of overripe ("passada") mango juice, a mould "pof" at the hit
+point, short juice splashes and cartoon fruit flies that land on the enemy. Everything is drawn here with numpy / PIL
+/ cv2.
 
 Each painter returns straight-alpha RGBA floats in 0..1 (H, W, 4); to_image() turns that into a PIL image with the
 colours bled under the transparent pixels, so the mip maps do not get dark fringes.
@@ -20,9 +19,6 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt
 
 import config
-
-STICKER_PNG = os.path.join(config.ASSETS_DIR, "mango_pack_sticker_7k.png")
-
 
 # ---- small helpers -----------------------------------------------------------------------------------------
 def ss(e0, e1, x):
@@ -147,113 +143,6 @@ def juice_beam(size=512, seed=7, stretch=2.5):
             dots = np.maximum(dots, 1 - ss(0.5, 1.0, e))
     over(img, np.array([0.80, 0.93, 0.48]), dots * 0.9)
     img[..., 3] *= 1 - ss(0.30, 0.46, np.abs(u - 0.5))  # fade out at the rope's borders
-    return np.clip(img, 0, 1)
-
-
-# ---- 2. the whole overripe mango that surfs the beam ---------------------------------------------------------
-def mango_outline(cx, cy, L, Wd, ang_deg, n=200):
-    """Mango silhouette: one flatter side, a rounder belly and a slightly pointed tip."""
-    t = np.linspace(0, 2 * np.pi, n, endpoint=False)
-    x = np.cos(t) + 0.06 * np.sin(2 * t)
-    y = np.sin(t) * (1.0 + 0.18 * np.cos(t)) + 0.10 * np.cos(2 * t) - 0.12 * (np.cos(t) > 0) * np.cos(t) ** 3
-    px, py = x * L * 0.5, y * Wd * 0.5
-    a = math.radians(ang_deg)
-    return list(zip(px * math.cos(a) - py * math.sin(a) + cx, px * math.sin(a) + py * math.cos(a) + cy))
-
-
-def _load_sticker() -> np.ndarray:
-    return np.asarray(Image.open(STICKER_PNG).convert("RGBA"), np.float32) / 255.0
-
-
-def mango_surfer(S=512, seed=3, sticker=True, outline=True):
-    """A whole overripe mango seen from the side: green shoulder, golden body, red-orange blush, a few round brown
-    spots with bruised rims, one cotton-like mould tuft, a gloss line, the woody stalk with one long mango leaf, the
-    7K sticker and a dark cartoon outline so it reads at a distance."""
-    rng = np.random.default_rng(seed)
-    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
-    img = np.zeros((S, S, 4), np.float32)
-    cx, cy, L, Wd, ang = S * 0.50, S * 0.53, S * 0.74, S * 0.52, -24
-    body = poly_mask(mango_outline(cx, cy, L, Wd, ang), S)
-    a = math.radians(ang)
-    ax_u = np.array([math.cos(a), math.sin(a)])
-    ax_v = np.array([-math.sin(a), math.cos(a)])
-
-    def at(fu, fv):
-        """Point at (fu, fv) in the fruit's frame (-1..1 along / across) -> pixel coordinates."""
-        return (cx + fu * L * 0.5 * ax_u[0] + fv * Wd * 0.5 * ax_v[0], cy + fu * L * 0.5 * ax_u[1] + fv * Wd * 0.5 * ax_v[1])
-
-    lu = ((xx - cx) * ax_u[0] + (yy - cy) * ax_u[1]) / (L * 0.5)  # -1 stalk end .. +1 tip
-    lv = ((xx - cx) * ax_v[0] + (yy - cy) * ax_v[1]) / (Wd * 0.5)  # -1 top .. +1 belly
-    green, gold = np.array([0.58, 0.66, 0.16]), np.array([0.98, 0.74, 0.16])
-    orange, red = np.array([0.96, 0.46, 0.10]), np.array([0.82, 0.20, 0.12])
-    t_len = np.clip((lu + 1) / 2, 0, 1)[..., None]
-    col = green * (1 - ss(0.0, 0.45, t_len)) + gold * ss(0.0, 0.45, t_len)
-    blush = (ss(0.1, -0.7, lv) * ss(-0.9, 0.2, lu))[..., None]
-    col = col * (1 - blush * 0.9) + (orange * 0.45 + red * 0.55) * blush * 0.9
-    col = col * np.clip(1.05 - 0.30 * (lv + 0.2) - 0.12 * lu * 0.9, 0.55, 1.15)[..., None]  # lit from top-left
-    spots = np.zeros((S, S), np.float32)
-    for su, sv, sr in [(0.25, -0.15, 0.085), (0.55, 0.25, 0.060), (-0.10, 0.35, 0.050), (0.05, -0.30, 0.040),
-                       (0.40, -0.35, 0.035), (-0.35, -0.05, 0.030)]:
-        px, py = at(su, sv)
-        d = np.sqrt((xx - px) ** 2 + (yy - py) ** 2) / (sr * S)
-        spots = np.maximum(spots, 1 - ss(0.55, 1.0, d))
-    col = col * (1 - spots[..., None] * 0.85) + np.array([0.40, 0.20, 0.06]) * spots[..., None] * 0.85
-    ring = np.clip(cv2.GaussianBlur(spots, (0, 0), S / 110) - spots, 0, 1) * 0.6
-    col = col * (1 - ring[..., None] * 0.35)
-    over(img, np.clip(col, 0, 1), body)
-    # mould tuft near the tip, on the belly side
-    fuzz = np.zeros((S, S), np.float32)
-    fx, fy = at(0.62, 0.42)
-    for _ in range(16):
-        a2, rr = rng.uniform(0, 2 * np.pi), rng.uniform(0, S * 0.055)
-        px, py = fx + rr * math.cos(a2), fy + rr * math.sin(a2) * 0.7
-        d = np.sqrt((xx - px) ** 2 + (yy - py) ** 2) / (rng.uniform(0.020, 0.036) * S)
-        fuzz = np.maximum(fuzz, 1 - ss(0.55, 1.0, d))
-    fuzz *= np.clip(body * 1.6, 0, 1) * 0.6 + 0.4 * (cv2.GaussianBlur(body, (0, 0), 6) > 0.3)
-    fshade = np.clip(0.80 + 0.25 * (1 - (yy - fy) / (S * 0.08)), 0.75, 1.0)
-    over(img, np.array([0.93, 0.97, 0.88]) * fshade[..., None], fuzz)
-    # gloss line
-    hx, hy = at(-0.25, -0.45)
-    dh = (((xx - hx) * ax_u[0] + (yy - hy) * ax_u[1]) / (S * 0.13)) ** 2 + \
-         (((xx - hx) * ax_v[0] + (yy - hy) * ax_v[1]) / (S * 0.04)) ** 2
-    over(img, np.array([1.0, 0.98, 0.9]), (1 - ss(0.2, 1.0, dh)) * 0.55 * body)
-    # stalk and one long lance-shaped leaf
-    sx, sy = at(-0.96, -0.22)
-    tip = (sx - S * 0.07, sy - S * 0.07)
-    stem = line_mask([(sx, sy), tip], S * 0.028, S)
-    over(img, np.array([0.36, 0.22, 0.10]), stem)
-    bx, by = tip
-    la = math.radians(-58)
-    Ll, Lw = S * 0.40, S * 0.085
-    tl = np.linspace(0, 1, 60)
-    half = Lw * 0.5 * np.sin(np.pi * tl ** 0.8) * (1 - 0.15 * tl)
-    cxl, cyl = bx + tl * Ll * math.cos(la), by + tl * Ll * math.sin(la)
-    nxl, nyl = -math.sin(la), math.cos(la)
-    bend = tl ** 2 * S * 0.05
-    left = [(cxl[i] + nxl * (half[i] + bend[i]), cyl[i] + nyl * (half[i] + bend[i])) for i in range(60)]
-    right = [(cxl[i] - nxl * (half[i] - bend[i]), cyl[i] - nyl * (half[i] - bend[i])) for i in range(60)]
-    leaf = poly_mask(left + right[::-1], S)
-    lit_side = (((xx - bx) * nxl + (yy - by) * nyl) > 0).astype(np.float32)
-    over(img, np.array([0.16, 0.46, 0.16]) * (0.85 + 0.3 * lit_side[..., None]), leaf)
-    mid = line_mask([(cxl[i] + nxl * bend[i], cyl[i] + nyl * bend[i]) for i in range(56)], S * 0.008, S)
-    over(img, np.array([0.55, 0.78, 0.35]), mid * leaf)
-    # the 7K sticker, along the fruit's long axis
-    if sticker:
-        st = _load_sticker()
-        sw = int(S * 0.24)
-        sh = int(round(sw * st.shape[0] / st.shape[1]))
-        st_img = Image.fromarray((st * 255).astype(np.uint8), "RGBA").resize((sw, sh), Image.Resampling.LANCZOS)
-        st_img = st_img.rotate(-ang, resample=Image.Resampling.BICUBIC, expand=True)
-        layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-        px, py = at(0.05, -0.05)
-        layer.paste(st_img, (int(round(px - st_img.width / 2)), int(round(py - st_img.height / 2))), st_img)
-        la_ = np.asarray(layer, np.float32) / 255.0
-        over(img, la_[..., :3], la_[..., 3] * body)
-    if outline:
-        full = np.clip(np.maximum.reduce([body, leaf, stem]), 0, 1)
-        k = max(3, int(round(S * 15 / 512)) | 1)
-        dil = cv2.GaussianBlur(cv2.dilate(full, np.ones((k, k), np.uint8)), (0, 0), 1.4 * S / 512)
-        over(img, np.array([0.20, 0.10, 0.04]), np.clip(dil - full, 0, 1))
     return np.clip(img, 0, 1)
 
 
@@ -392,7 +281,6 @@ def warm_flare(S=512):
 TEXTURES = {
     # texture name (materials/particle/abilities/kelvin/<name>.vtex) -> painter
     "rotten_mango_beam": juice_beam,
-    "rotten_mango_surfer": mango_surfer,
     "rotten_mango_chunks": spore_puff,
     "rotten_mango_fruit_fly": fruit_fly,
     "rotten_mango_juice_streak": juice_streak,

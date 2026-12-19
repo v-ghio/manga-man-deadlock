@@ -1,80 +1,64 @@
-HOMEM MANGA - ATUALIZACAO DAS SKILLS (versao para testar)
-=========================================================
+HOMEM MANGA - TOQUES FINAIS DAS SKILLS (versao para testar)
+===========================================================
 
 O QUE MUDOU DESDE O ULTIMO PACOTE
-- Skill 1 (granada): agora e uma manga de verdade, com cabinho e uma
-  folha comprida. No voo ela pinga suco; ao estourar, uma poca de suco
-  marca a area inteira, sobe uma coroa de suco na borda e espirram gotas
-  pra todo lado.
-- Skill 2 (caminho): virou um galho grosso de mangueira, com casca e so
-  umas manchinhas brancas de podre. Saem raminhos com folhas das
-  beiradas, folhas caem no chao e ficam mangas penduradas embaixo do
-  galho.
-- Skill 3 (raio): jato de suco de manga passada, com mangas inteiras
-  (com o adesivo 7K) surfando no raio. No acerto sai um "pof" de mofo e
-  mosquinhas de fruta pousam no inimigo.
-- Ult: por fora continua a manga gigante. Por dentro, quem estiver na
-  ult fica numa arena rodeada de mangueiras carregadas de manga, com um
-  buraco de ceu la no alto. No chao, um anel de suco dourado.
-- Continua tudo do pacote anterior: a roupa (mangueira podre), a arma de
-  Pinoquio, as bolsinhas e os cestos de vime.
+- Skill 1 (granada): quem e atingido agora fica com uma camada forte de
+  suco de manga (laranja bem visivel, como o gelo azul do jogo original),
+  com suco pingando dele. Vale tambem pra lentidao do raio e da ult, que
+  usam o mesmo efeito.
+- Skill 2 (caminho): o chao foi refeito. O relevo e o brilho agora
+  funcionam de verdade (antes o jogo lia a textura como papelao liso).
+  A mancha que o caminho deixa no chao virou a mesma casca, com bordas
+  redondas, no lugar do quadrado bege, e tem metade das folhas deitadas.
+  Sao duas versoes pra comparar:
+    A) casca de manga madura com o adesivo 7K  (vem ligada)
+    B) casca de galho velho, melhorada
+- Skill 3 (raio): sem as mangas surfando. Ficam o jato de suco, o "pof"
+  de mofo e as mosquinhas no inimigo.
 
 O QUE TEM AQUI
-- atualizacao_skills.zip .................. os arquivos novos/alterados
-                                            do repo (ja inclui tudo dos
-                                            pacotes anteriores)
-- atualizacao_skills_completo.patch ....... as mesmas mudancas em patch
-                                            do git, para o repo limpo
-                                            (commit b2c931f, igual ao
-                                            GitHub)
-- atualizacao_skills_so_novidades.patch ... so o que mudou desde o
-                                            ultimo pacote
+- toques_finais.zip .................. os arquivos novos/alterados do
+                                       repo (ja inclui tudo dos pacotes
+                                       anteriores)
+- toques_finais_completo.patch ....... as mesmas mudancas em patch do git,
+                                       para o repo limpo (commit b2c931f,
+                                       igual ao GitHub)
+- toques_finais_so_novidades.patch ... so o que mudou desde o ultimo
+                                       pacote
 
-COMO MONTAR O MOD (no PC com o Deadlock, o mesmo jeito de sempre)
-1. Extraia atualizacao_skills.zip por cima da pasta manga-man-deadlock
-   (substitui e adiciona arquivos, nao apaga nada). Funciona com ou sem
-   os pacotes anteriores ja colocados.
+COMO MONTAR O MOD (igual sempre)
+1. Extraia toques_finais.zip por cima da pasta manga-man-deadlock
+   (substitui e adiciona arquivos, nao apaga nada).
    Ou, com git, use UM dos dois:
-       repo limpo, igual ao GitHub:   git apply atualizacao_skills_completo.patch
-       ja com o ultimo pacote:        git apply atualizacao_skills_so_novidades.patch
-2. pip install -r requirements.txt
-3. python build_all.py
-   O mod sai em dist/Homem_Manga_Kelvin_DMM.zip e dist/pak99_dir.vpk.
+       repo limpo, igual ao GitHub:   git apply toques_finais_completo.patch
+       ja com o ultimo pacote:        git apply toques_finais_so_novidades.patch
+2. python build_all.py
    Na parte das skills, o normal e aparecer estas linhas:
-       Mango grenade: ... OK!
+       === Building Skill 2: Galho Carregado (chao: casca de manga madura com o adesivo 7K; ...) ===
        mangas penduradas: ... OK!
        ult por dentro: arena de mangueiras ... OK!
-       Recolored & packed 126 particle systems!
-   Se aparecer alguma linha "[WARN]" ou algum erro no build, manda o
-   texto. Se o aviso for "[WARN] ult por dentro ...", o mod sai do mesmo
-   jeito, so que com a ult de antes (so a manga, igual por dentro e por
-   fora).
+       Recolored & packed 125 particle systems!
+   Se aparecer "[WARN]" ou algum erro, manda o texto.
+
+PRA TESTAR A VERSAO B DO CHAO (galho)
+1. Abra tools/config.py no Bloco de Notas.
+2. Troque a linha    SKILL2_FLOOR = "casca"    por    SKILL2_FLOOR = "galho"
+3. Rode python build_all.py de novo e instale o mod de novo.
+   (Pra voltar pra A, e so desfazer a troca.)
 
 O QUE TESTAR NO JOGO
-- Usa cada skill varias vezes, de perto e de longe, em lugar claro e
-  escuro.
-- Skill 1: a manga voando (cabinho e folha), a poca de suco cobrindo a
-  area da skill e a coroa de suco na borda.
-- Skill 2: o galho, as folhas e as mangas penduradas embaixo (ve se
-  nenhuma fica flutuando ou enterrada no chao).
-- Skill 3: o jato, as mangas surfando, o "pof" e as mosquinhas no
-  inimigo.
-- Ult (o mais importante desta vez), entrando e saindo dela varias vezes:
-  - De FORA tem que aparecer so a manga gigante de sempre. Se der pra
-    ver as arvores por fora, tira print.
-  - De DENTRO tem que aparecer a arena de mangueiras em volta e o ceu
-    pelo buraco la em cima.
-  - Ve se pisca, se some de algum angulo e se fica escuro ou claro
-    demais.
-- Os efeitos nao podem atrapalhar a visao (a sua e a de quem ta do outro
-  lado) mais do que o gelo normal atrapalhava.
-- Se alguma coisa ficar estranha, tira print (de dentro e de fora, no
-  caso da ult) e manda.
+- Skill 1: acerta a granada num inimigo ou bot e ve se ele fica bem
+  laranja de suco, pingando. Faz o mesmo com o raio.
+- Skill 2: olha os pedacos do caminho de perto e de longe, e a mancha que
+  fica quando o caminho passa pelo chao. Ve se o adesivo 7K aparece
+  espelhado (letras ao contrario): se aparecer, manda print.
+- Skill 3: confere que nao tem mais manga no raio.
+- Se algo ficar estranho, tira print e manda.
 
 AINDA NAO TESTADO
 - Dentro do jogo (aqui eu nao tenho o Deadlock). Tudo passou no teste do
   Source2Viewer e o build rodou inteiro aqui, mas com arquivos de teste
   no lugar dos arquivos do jogo.
-- A compressao final das texturas (texconv), que so roda no PC de voces.
-- A ult com duas cascas (uma pra quem ta fora e outra pra quem ta
-  dentro) e o que mais pode sair diferente no jogo.
+- A cor exata da camada de suco no inimigo: o jogo mistura essa cor de um
+  jeito que eu nao consigo simular aqui, entao pode sair mais forte ou
+  mais fraca. Se exagerar ou continuar fraco, me fala que eu ajusto.

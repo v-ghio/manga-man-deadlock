@@ -19,6 +19,7 @@ import mango_arena_art
 import mango_beam_art
 import mango_branch_art
 import mango_burst_art
+import mango_floor_art
 import mango_dome
 import mango_grenade
 import mango_hanging
@@ -165,12 +166,16 @@ def build_sprite_helpers() -> None:
     info = vtex_packer.parse_vtex_header(lut_tpl)
     hdr = bytearray(lut_tpl[: info["file_size"]])
     lut_raw = np.frombuffer(lut_tpl[info["file_size"] :], dtype=np.uint8).reshape(32 * 32 * 4, 4).astype(np.float32)
-    # Shift LUT toward warm mango-orange juice glow while keeping contrast/alpha
-    lum = 0.299 * lut_raw[:, 0] + 0.587 * lut_raw[:, 1] + 0.114 * lut_raw[:, 2]
+    # The frost LUT is a strong blue at every brightness, which is why it reads on any hero; a soft warm shift of it
+    # came out as browns and olives that vanish on most heroes. So each texel's brightness goes onto a saturated
+    # juice ramp instead: deep orange in the dark, mango orange in the middle, golden yellow in the light (alpha kept).
+    lum = (0.299 * lut_raw[:, 0] + 0.587 * lut_raw[:, 1] + 0.114 * lut_raw[:, 2]) / 255.0
+    stops = [0.0, 0.15, 0.35, 0.60, 0.85, 1.0]
+    juice = np.array([(120, 44, 8), (196, 84, 12), (240, 136, 24), (255, 190, 60), (255, 228, 140), (255, 236, 170)],
+                     np.float32)
     new_lut = lut_raw.copy()
-    new_lut[:, 0] = np.clip(lut_raw[:, 0] * 0.45 + np.minimum(255.0, lum * 1.18 + 38.0) * 0.55, 0, 255)
-    new_lut[:, 1] = np.clip(lut_raw[:, 1] * 0.45 + (lum * 0.72 + 12.0) * 0.55, 0, 255)
-    new_lut[:, 2] = np.clip(lut_raw[:, 2] * 0.25 + (lum * 0.18) * 0.75, 0, 255)
+    for c in range(3):
+        new_lut[:, c] = np.interp(lum, stops, juice[:, c])
     struct.pack_into("<4f", hdr, info["data_off"] + 4, 0.72, 0.36, 0.06, 1.0)
     save_raw_or_build(r"materials/particle/abilities/kelvin/colorwarp_mango_juice.vtex_c", bytes(hdr) + new_lut.astype(np.uint8).tobytes())
     print("Built sprite sheets, flare and 3D colorwarp LUT!")
@@ -302,21 +307,25 @@ def build_skill_1() -> None:
 
 
 def build_skill_2() -> None:
-    print("=== Building Skill 2: Galho Carregado (casca de mangueira, raminhos, folhas e mangas penduradas) ===")
-    # The path's floor: bark of a mango branch with a little white rot (mango_branch_art.branch_tile). The colour
-    # map's alpha is metalness (none) and the normal map comes from the bark's own height, not from its colours.
-    col, hgt, cover = mango_branch_art.branch_tile()
-    tile = np.clip(col * 255.0 + 0.5, 0, 255).astype(np.uint8)
-    rgba = np.dstack([tile, np.zeros(tile.shape[:2], dtype=np.uint8)])
+    kind = config.SKILL2_FLOOR
+    label = {"casca": "casca de manga madura com o adesivo 7K", "galho": "casca de galho velho"}.get(kind, kind)
+    print(f"=== Building Skill 2: Galho Carregado (chao: {label}; raminhos, folhas e mangas penduradas) ===")
+    # The path's floor (mango_floor_art): config.SKILL2_FLOOR picks the ripe mango skin ("casca") or the bark of an
+    # old mango branch ("galho"). The colour map's alpha is metalness (none). The normal maps are hemi-octahedral
+    # with the roughness in B, the way the game compiles its own: written as plain XYZ they read flat and matte.
+    fl = mango_floor_art.floor(kind, sticker_path=os.path.join(config.ASSETS_DIR, "mango_pack_sticker_7k.png"))
+    rgba = fl["color"]
+    tile = rgba[..., :3]
     Image.fromarray(rgba, mode="RGBA").save(os.path.join(TEX_DIR, "skill2_ice_path_color.png"))
-    print(f"  casca: mofo branco em {cover.mean() * 100:.1f}% da textura")
+    if kind == "galho":
+        print(f"  casca: mofo branco em {fl['cover'].mean() * 100:.1f}% da textura")
     vtex_packer.pack_vtex_file(
         os.path.join(RAW_DIR, r"models/abilities/materials/ice_path_color_png_5abfa2f6.vtex_c"),
         Image.fromarray(rgba, mode="RGBA"),
         os.path.join(BUILD_DIR, r"models/abilities/materials/ice_path_color_png_5abfa2f6.vtex_c"),
         srgb=True,
     )
-    nrm = Image.fromarray(mango_branch_art.normal_roughness(hgt, cover), mode="RGBA")
+    nrm = Image.fromarray(fl["normal"], mode="RGBA")
     nrm.save(os.path.join(TEX_DIR, "skill2_ice_path_normal.png"))
     vtex_packer.pack_vtex_file(
         os.path.join(RAW_DIR, r"models/abilities/materials/ice_path_normal_png_61af9252.vtex_c"),
@@ -379,15 +388,33 @@ def build_skill_2() -> None:
     else:
         print("  [WARN] ice_path_icicle.vmat_c nao encontrado: a parte de baixo do caminho fica como no jogo")
 
-    # The decals on and under the path: warm bark and shade tones instead of green
-    for rel_p in [
-        r"materials/particle/abilities/kelvin_ice_path_ground_projected.vmat_c",
-        r"materials/particle/abilities/kelvin_ice_path_thinker_projected.vmat_c",
+    # The decals on and under the path: the same floor on a lobed, soft-edged patch with its own relief, instead of
+    # a flat beige square (the overlapping squares made hard polygons). Under the floating pieces it is darker, a
+    # shade. The ult's ground ring textures are only used as templates (same size and formats), not changed here.
+    dec_col = "materials/particle/abilities/kelvin/mango_path_decal_color.vtex"
+    dec_nrm = "materials/particle/abilities/kelvin/mango_path_decal_normal.vtex"
+    proj = r"materials/particle/projected/kelvin_ice_dome_projected_psd_"
+    for img, tpl, rel_t, srgb in [(fl["decal"], "b5785889", dec_col, True), (fl["decal_normal"], "d86c1818", dec_nrm, False)]:
+        vtex_packer.pack_vtex_file(os.path.join(RAW_DIR, (proj + tpl + ".vtex_c").replace("/", os.sep)),
+                                   Image.fromarray(img, mode="RGBA"),
+                                   os.path.join(BUILD_DIR, rel_t.replace("/", os.sep) + "_c"), srgb=srgb)
+    Image.fromarray(fl["decal"], mode="RGBA").save(os.path.join(TEX_DIR, "skill2_path_decal.png"))
+    for rel_p, tint in [
+        (r"materials/particle/abilities/kelvin_ice_path_ground_projected.vmat_c", [1.0, 1.0, 1.0, 0.0]),
+        (r"materials/particle/abilities/kelvin_ice_path_thinker_projected.vmat_c", [0.55, 0.55, 0.55, 0.0]),
     ]:
         pb = open(os.path.join(RAW_DIR, rel_p.replace("/", os.sep)), "rb").read()
         save_raw_or_build(
             rel_p,
-            kv3_tool.edit_vmat(pb, vector_overrides={"g_vColorTint": [0.60, 0.50, 0.38, 0.0], "TextureColor": [0.60, 0.50, 0.38, 0.0]}),
+            kv3_tool.edit_vmat(
+                pb,
+                texture_swaps={
+                    "materials/particle/pool_01_trans_tga_1f5c97d0.vtex": dec_col,
+                    "materials/blends/rock_snow_01_normal_psd_8dbb636b.vtex": dec_nrm,
+                    "materials/blends/dirt_rocks_04_normal_psd_70e30d3.vtex": dec_nrm,
+                },
+                vector_overrides={"g_vColorTint": tint},
+            ),
         )
 
     # The mangoes hanging under the path (particle_tweaks points kelvin_ice_path_thinker_icicle at this model):
@@ -404,10 +431,16 @@ def build_skill_2() -> None:
 
 
 def build_skill_3() -> None:
-    print("=== Building Skill 3: Jato de Suco de Manga Passada (mangas surfando, pof de mofo, mosquinhas) ===")
+    print("=== Building Skill 3: Jato de Suco de Manga Passada (pof de mofo, mosquinhas) ===")
     # All Skill 3 particle textures are 512x512 BC7 with mips, packed from the same vanilla template.
     # The particle edits that use them run in recolor_all_particles (particle_tweaks.py).
     tpl_512 = os.path.join(RAW_DIR, r"materials/particle/ice_surface_color_psd_a64f473d.vtex_c")
+    # The surfing mangoes were dropped: the build folder is kept between runs, so delete what earlier builds left
+    for old in (r"particles/abilities/kelvin/kelvin_ice_beam_mangos.vpcf_c",
+                r"materials/particle/abilities/kelvin/rotten_mango_surfer.vtex_c"):
+        old_p = os.path.join(BUILD_DIR, old.replace("/", os.sep))
+        if os.path.exists(old_p):
+            os.remove(old_p)
     arts = {}
     for name, paint in mango_beam_art.TEXTURES.items():
         arts[name] = paint()
@@ -969,13 +1002,9 @@ def recolor_all_particles() -> None:
                     new_blocks.append((bt, bd))
             out_data = kv3_tool.build_resource(hdr_ver, res_ver, new_blocks)
 
-        # Per-file edits (final values) and particle systems copied from this one, e.g. the Skill 3 surfing mangoes
-        out_data, extra_files = particle_tweaks.apply(name, out_data)
-        save_raw_or_build(rel, out_data)
+        # Per-file edits (final values)
+        save_raw_or_build(rel, particle_tweaks.apply(name, out_data))
         count += 1
-        for extra_rel, extra_data in extra_files:
-            save_raw_or_build(extra_rel, extra_data)
-            count += 1
     print(f"Recolored & packed {count} particle systems!")
 
 

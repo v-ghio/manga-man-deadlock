@@ -12,10 +12,10 @@ sys.path.insert(0, TOOLS_DIR)
 import config
 
 
-def run_step(script_name: str) -> None:
+def run_step(script_name: str, *extra_args: str) -> None:
     path = os.path.join(TOOLS_DIR, script_name)
     print(f"\n==================== {script_name} ====================")
-    res = subprocess.run([sys.executable, path], cwd=REPO_ROOT)
+    res = subprocess.run([sys.executable, path, *extra_args], cwd=REPO_ROOT)
     if res.returncode != 0:
         raise SystemExit(f"Step failed ({res.returncode}): {script_name}")
 
@@ -138,6 +138,7 @@ def main() -> None:
     run_step("pack_character.py")
     run_step("build_abilities.py")
     run_step("build_ui.py")
+    run_step("experiment_hero_select_2d.py", "--into-build")
     run_step("build_vo.py")
     run_step("package_and_validate.py")
 

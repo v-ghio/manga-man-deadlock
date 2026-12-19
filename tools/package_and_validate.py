@@ -134,6 +134,18 @@ def main() -> None:
     total_files = validate_vpk(pak99)
 
     readme_path = os.path.join(DIST_DIR, "README.txt")
+    if config.SKILL2_FLOOR == "casca":
+        skill2_txt = (
+            "- Skill 2 (Caminho): o caminho virou um galho de mangueira carregado, com\n"
+            "  chao de casca de manga madura (e o adesivo 7K), raminhos nas beiradas,\n"
+            "  folhas caindo e mangas penduradas embaixo do galho.\n"
+        )
+    else:
+        skill2_txt = (
+            "- Skill 2 (Caminho): o caminho virou um galho de mangueira carregado:\n"
+            "  casca de galho velho com relevo, liquen e umas manchinhas brancas de\n"
+            "  podre, raminhos nas beiradas, folhas caindo e mangas penduradas embaixo.\n"
+        )
     readme_txt = (
         "=============================================================\n"
         "  HOMEM MANGA (BIRIS / PE GRANDE DA MANGA) - SKIN PARA KELVIN\n"
@@ -146,12 +158,11 @@ def main() -> None:
         "  com folhas e duas mangas penduradas na ponta (os tiros saem do nariz).\n"
         "- Skill 1 (Granada): uma manga de verdade (cabinho e folha) no lugar da\n"
         "  granada; ao estourar, uma poca de suco marca a area toda e uma coroa de\n"
-        "  suco sobe na borda, com gotas espirrando pra todo lado.\n"
-        "- Skill 2 (Caminho): o caminho virou um galho de mangueira carregado:\n"
-        "  casca com umas manchinhas brancas de podre, raminhos saindo das\n"
-        "  beiradas, folhas caindo e mangas penduradas embaixo do galho.\n"
-        "- Skill 3 (Raio): Jato de suco de manga passada, mangas com o adesivo 7K\n"
-        "  surfando no raio, e no acerto um 'pof' de mofo com mosquinhas de fruta.\n"
+        "  suco sobe na borda, com gotas espirrando pra todo lado. Quem e atingido\n"
+        "  fica laranja de suco de manga, pingando.\n"
+        + skill2_txt +
+        "- Skill 3 (Raio): Jato de suco de manga passada; no acerto um 'pof' de\n"
+        "  mofo com respingos de suco, e mosquinhas de fruta pousam no inimigo.\n"
         "- Skill 4 (Redoma): por fora continua a manga gigante; por dentro, quem\n"
         "  estiver na ult fica numa arena rodeada de mangueiras carregadas de manga,\n"
         "  com um buraco de ceu no alto. No chao, um anel de suco dourado.\n"

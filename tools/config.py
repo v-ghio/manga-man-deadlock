@@ -20,7 +20,7 @@ BUILD_DIR = os.path.join(REPO_ROOT, "build")
 DIST_DIR = os.path.join(REPO_ROOT, "dist")
 
 # Skill 2 (Ice Path) floor: "casca" (ripe mango skin with the 7K sticker) or "galho" (the bark of an old mango branch)
-SKILL2_FLOOR = "casca"
+SKILL2_FLOOR = "galho"
 
 S2V_CLI = os.path.join(TOOLS_DIR, "Source2Viewer-CLI.exe")
 TEXCONV_EXE = os.path.join(TOOLS_DIR, "texconv.exe")

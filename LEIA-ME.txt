@@ -1,64 +1,78 @@
-HOMEM MANGA - TOQUES FINAIS DAS SKILLS (versao para testar)
-===========================================================
+HOMEM MANGA - ROSTO NOVO "BIGODAO" (versao para testar)
+=======================================================
 
 O QUE MUDOU DESDE O ULTIMO PACOTE
-- Skill 1 (granada): quem e atingido agora fica com uma camada forte de
-  suco de manga (laranja bem visivel, como o gelo azul do jogo original),
-  com suco pingando dele. Vale tambem pra lentidao do raio e da ult, que
-  usam o mesmo efeito.
-- Skill 2 (caminho): o chao foi refeito. O relevo e o brilho agora
-  funcionam de verdade (antes o jogo lia a textura como papelao liso).
-  A mancha que o caminho deixa no chao virou a mesma casca, com bordas
-  redondas, no lugar do quadrado bege, e tem metade das folhas deitadas.
-  Sao duas versoes pra comparar:
-    A) casca de manga madura com o adesivo 7K  (vem ligada)
-    B) casca de galho velho, melhorada
-- Skill 3 (raio): sem as mangas surfando. Ficam o jato de suco, o "pof"
-  de mofo e as mosquinhas no inimigo.
+- Rosto novo do Biris (opcao B, "Bigodao"):
+    * topete alto com risca do lado e laterais bem curtinhas, com tres
+      mechas brilhantes na frente;
+    * bigodao encerado com as pontas enroladas;
+    * cavanhaque ruivo pontudo, com volume, e barba rala nas bochechas;
+    * sobrancelha esquerda levantada e sorriso de canto;
+    * rosto mais curto e largo, bochecha cheia e rosada, sardas e olhos
+      cor de mel.
+  O cabelo e o bigode sao modelo 3D de verdade (nos 3 niveis de detalhe),
+  presos na cabeca: mexem junto com ela e com a boca.
+- O rosto nao precisa mais das fotos: o build_all.py sempre gera o rosto.
+  Se voce tiver fotos em work/refs, elas nao sao mais usadas.
+- O mapa de relevo da cabeca agora vai no formato que o jogo le. Antes a
+  pele saia fosca demais; agora o brilho da pele e do cabelo deve ficar
+  certo.
+- O chao da Skill 2 continua igual ao ultimo pacote (versao A, casca com
+  o adesivo 7K, ligada). Se ainda nao testou a versao B (galho), o jeito
+  de trocar esta no fim deste arquivo.
 
 O QUE TEM AQUI
-- toques_finais.zip .................. os arquivos novos/alterados do
+- rosto_bigodao.zip .................. os arquivos novos/alterados do
                                        repo (ja inclui tudo dos pacotes
                                        anteriores)
-- toques_finais_completo.patch ....... as mesmas mudancas em patch do git,
+- rosto_bigodao_completo.patch ....... as mesmas mudancas em patch do git,
                                        para o repo limpo (commit b2c931f,
                                        igual ao GitHub)
-- toques_finais_so_novidades.patch ... so o que mudou desde o ultimo
+- rosto_bigodao_so_novidades.patch ... so o que mudou desde o ultimo
                                        pacote
+- preview_rosto.png .................. como o rosto fica (render daqui)
 
 COMO MONTAR O MOD (igual sempre)
-1. Extraia toques_finais.zip por cima da pasta manga-man-deadlock
+1. Extraia rosto_bigodao.zip por cima da pasta manga-man-deadlock
    (substitui e adiciona arquivos, nao apaga nada).
    Ou, com git, use UM dos dois:
-       repo limpo, igual ao GitHub:   git apply toques_finais_completo.patch
-       ja com o ultimo pacote:        git apply toques_finais_so_novidades.patch
+       repo limpo, igual ao GitHub:   git apply rosto_bigodao_completo.patch
+       ja com o ultimo pacote:        git apply rosto_bigodao_so_novidades.patch
 2. python build_all.py
-   Na parte das skills, o normal e aparecer estas linhas:
-       === Building Skill 2: Galho Carregado (chao: casca de manga madura com o adesivo 7K; ...) ===
-       mangas penduradas: ... OK!
-       ult por dentro: arena de mangueiras ... OK!
-       Recolored & packed 125 particle systems!
-   Se aparecer "[WARN]" ou algum erro, manda o texto.
+   O rosto leva 1 a 3 minutos a mais. O normal e aparecer estas linhas:
+       ==================== build_biris_face_b.py ====================
+       Sculpted the LOD0 head (4640 vertices) ...
+         LOD0 hair: 10867 vertices ...
+       ==================== build_biris_hair.py ====================
+         body: 51702 vertices + 10867 hair/mustache vertices, ...
+   (os numeros podem mudar um pouco se o jogo tiver atualizado o Kelvin)
+   Se aparecer erro ou "[WARN]", manda o texto.
+
+O QUE TESTAR NO JOGO
+- O rosto de perto (na tela de escolha do heroi e no jogo): cabelo,
+  bigode, cavanhaque, sobrancelha e olhos.
+- Correr, pular, atirar, usar as skills e morrer: o cabelo e o bigode tem
+  que ficar grudados na cabeca, sem descolar nem atravessar a pele.
+- Ver o boneco de longe: o cabelo e o bigode continuam la (versoes mais
+  simples para longe).
+- Se aparecer pele careca no meio do cabelo, um buraco, ou um pedaco de
+  textura listrada/estranha na testa, na nuca ou atras da orelha, tira
+  print e manda.
+
+AINDA NAO TESTADO
+- Dentro do jogo (aqui eu nao tenho o Deadlock). Tudo passou no teste do
+  Source2Viewer e o build rodou inteiro aqui, mas com arquivos de teste
+  no lugar dos arquivos do jogo.
+- O brilho exato do cabelo e da pele: o jogo ilumina de um jeito que eu
+  nao consigo simular aqui. Se ficar brilhante ou fosco demais, me fala.
+
+PRA VOLTAR PRO KELVIN SEM ROSTO NOVO
+- python build_all.py --skip-face
+  (apaga as texturas do rosto da build anterior e monta tudo com a
+  cabeca original do Kelvin)
 
 PRA TESTAR A VERSAO B DO CHAO (galho)
 1. Abra tools/config.py no Bloco de Notas.
 2. Troque a linha    SKILL2_FLOOR = "casca"    por    SKILL2_FLOOR = "galho"
 3. Rode python build_all.py de novo e instale o mod de novo.
    (Pra voltar pra A, e so desfazer a troca.)
-
-O QUE TESTAR NO JOGO
-- Skill 1: acerta a granada num inimigo ou bot e ve se ele fica bem
-  laranja de suco, pingando. Faz o mesmo com o raio.
-- Skill 2: olha os pedacos do caminho de perto e de longe, e a mancha que
-  fica quando o caminho passa pelo chao. Ve se o adesivo 7K aparece
-  espelhado (letras ao contrario): se aparecer, manda print.
-- Skill 3: confere que nao tem mais manga no raio.
-- Se algo ficar estranho, tira print e manda.
-
-AINDA NAO TESTADO
-- Dentro do jogo (aqui eu nao tenho o Deadlock). Tudo passou no teste do
-  Source2Viewer e o build rodou inteiro aqui, mas com arquivos de teste
-  no lugar dos arquivos do jogo.
-- A cor exata da camada de suco no inimigo: o jogo mistura essa cor de um
-  jeito que eu nao consigo simular aqui, entao pode sair mais forte ou
-  mais fraca. Se exagerar ou continuar fraco, me fala que eu ajusto.

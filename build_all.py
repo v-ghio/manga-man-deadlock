@@ -102,17 +102,11 @@ def ensure_extra_vanilla_assets(citadel_dir: str) -> None:
         )
 
 
-def has_face_refs() -> bool:
-    return all(
-        os.path.isfile(os.path.join(config.REF_DIR, fn))
-        for fn in ("biris_1_front.jpg", "biris_2_profile.jpg", "biris_3_car.jpg")
-    )
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build and validate the Homem Manga (Kelvin) Deadlock mod.")
     parser.add_argument("--skip-extract", action="store_true", help="Skip extracting vanilla assets from pak01_dir.vpk")
-    parser.add_argument("--skip-face", action="store_true", help="Skip 3D Biris face modeling (model_biris_face_v2.py)")
+    parser.add_argument("--skip-face", action="store_true",
+                        help="Skip Biris's face, hair and mustache (build_biris_face_b.py, build_biris_hair.py)")
     args = parser.parse_args()
 
     citadel_dir = check_prerequisites()
@@ -122,18 +116,28 @@ def main() -> None:
     ensure_extra_vanilla_assets(citadel_dir)
 
     if not args.skip_face:
-        if has_face_refs():
-            run_step("model_biris_face_v2.py")
-        else:
-            print(
-                "\n[INFO] Skipping model_biris_face_v2.py: personal reference photos not found in work/refs/.\n"
-                "       (Put biris_1_front.jpg, biris_2_profile.jpg, biris_3_car.jpg in work/refs/ to rebuild the 3D face.)"
-            )
+        # Face B ("Bigodao"): head sculpt and skin/eye textures, no photos needed; rewrites kelvin.vmdl_c from vanilla
+        run_step("build_biris_face_b.py")
+    else:
+        # Kelvin's own head: drop the face textures of an earlier build so pack_character.py does not pack them
+        # (they hold the hair's texture patches, which would show on the bald head)
+        for fn in ("kelvin_1001_color_biris.png", "kelvin_1001_color_biris_rgb.png", "kelvin_1001_normal_biris.png",
+                   "kelvin_1001_ao_biris.png", "kelvin_1004_color_hazel.png"):
+            path = os.path.join(config.TEX_DIR, fn)
+            if os.path.isfile(path):
+                os.remove(path)
+                print("[INFO] --skip-face: removed", path)
+        model = os.path.join(config.BUILD_DIR, "models", "heroes_staging", "kelvin_v2", "kelvin.vmdl_c")
+        if os.path.isfile(model):
+            os.remove(model)  # the gun and mango steps start again from the vanilla model
 
     # Pinocchio gun: nose, twigs, leaves and mangoes added to kelvin.vmdl_c (after the face, which rewrites the model)
     run_step("build_pinocchio_gun.py")
     # Giant mango backpack: the log and everything on the back swapped for one big mango
     run_step("build_mango_pack.py")
+    if not args.skip_face:
+        # Pompadour and waxed handlebar mustache (after the mango, which needs the vanilla vertex count)
+        run_step("build_biris_hair.py")
     run_step("build_outfit_textures.py")
     run_step("pack_character.py")
     run_step("build_abilities.py")

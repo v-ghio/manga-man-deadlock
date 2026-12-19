@@ -72,7 +72,7 @@ def main() -> None:
     ]
     for rel, src_png, is_srgb in tex_jobs:
         if not os.path.isfile(src_png):
-            print("[INFO] Skipping missing optional texture (run model_biris_face_v2.py with work/refs/ to generate):", os.path.basename(src_png))
+            print("[INFO] Skipping missing optional texture (build_biris_face_b.py makes the face ones):", os.path.basename(src_png))
             continue
         tpl = os.path.join(RAW_DIR, rel.replace("/", os.sep))
         out = os.path.join(BUILD_DIR, rel.replace("/", os.sep))
